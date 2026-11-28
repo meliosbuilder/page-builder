@@ -1,7 +1,9 @@
 :root {
     --mls-slideout-width: 350px;
+    --mls-form-font-size: 1.3rem;
     --mls-label-width: ~"min(120px, 30%)";
     --mls-label-gap: 12px;
+    --mls-input-border-radius: 6px;
 }
 
 .pagebuilder_modal_form_pagebuilder_modal_form_modal {
@@ -205,8 +207,18 @@ body.melios-instant-preview {
         }
         .admin__field:not(.admin__field-option) > .admin__field-label,
         .admin__control-text, .admin__control-select, .admin__control-multiselect, .admin__control-file-label:before, .admin__control-textarea, .admin__control-addon [class*='admin__control-'][class] ~ [class*='admin__addon-']:last-child, .selectmenu, .ui-datepicker .ui-datepicker-title select {
-            font-size: 1.3rem;
+            font-size: var(--mls-form-font-size);
             font-weight: normal;
+        }
+        .admin__control-text, .admin__control-select, .admin__control-multiselect, .admin__control-file-label:before, .admin__control-textarea, .admin__control-addon [class*='admin__control-'][class] ~ [class*='admin__addon-']:last-child:before, .selectmenu, [class*='adminhtml-giftwrapping-'] .field-base_price .admin__control-addon [class*='admin__control-'][class] ~ .addafter:last-child:before, .ui-datepicker .ui-datepicker-title select,
+        .sp-replacer {
+            border-radius: var(--mls-input-border-radius);
+        }
+        .sp-preview {
+            border-radius: ~"calc(max(0px, var(--mls-input-border-radius) - 2px))";
+            &-inner {
+                border-radius: ~"calc(max(0px, var(--mls-input-border-radius) - 3px))";
+            }
         }
         .admin__control-text, .admin__control-select, .admin__control-multiselect, .admin__control-file-label:before, .admin__control-textarea, .selectmenu, .ui-datepicker .ui-datepicker-title select {
             padding-left: .7rem;
@@ -532,6 +544,17 @@ body.melios-instant-preview {
         .admin__action-multiselect-tree .actions-split .dropdown-menu .action-submenu .action-submenu,
         .admin__action-multiselect-tree .actions-split .action-menu .action-submenu .action-submenu {
             min-width: 100%;
+        }
+
+        // Conditions
+        .admin__scope-old .rule-tree {
+            font-size: var(--mls-form-font-size);
+            li {
+                margin: 0;
+            }
+        }
+        ._has-datepicker + .ui-datepicker-trigger {
+            margin-left: -1rem;
         }
     }
 }

@@ -83,11 +83,6 @@
         }
     }
 
-    // Width (first field)
-    > .admin__field:first-child {
-        flex: 0 0 7.5rem;
-    }
-
     // Errors: full row width under the controls, not squeezed into a narrow column
     position: relative;
     &:has(.admin__field-error) {
@@ -184,6 +179,7 @@
 
     .mls-spacing-modes {
         .mls-pill-track(button);
+        border-radius: ~"calc(max(0px, var(--mls-input-border-radius) - 2px))";
         grid-area: 1 / 1;
         justify-self: end;
         margin-right: 3px; // inside the All input border, same spot in every mode
@@ -191,6 +187,7 @@
         flex-wrap: nowrap;
         width: auto;
         > button {
+            border-radius: ~"calc(max(0px, var(--mls-input-border-radius) - 4px))";
             padding: 2px 6px;
             font-size: 12px;
         }
@@ -199,6 +196,12 @@
     .mls-spacing-inputs {
         display: grid;
         gap: 6px;
+        border-radius: var(--mls-input-border-radius);
+        &[data-mode="all"] {
+            .mls-spacing-cell {
+                border-radius: var(--mls-input-border-radius);
+            }
+        }
         // One frame like All: two borderless inputs split by a line, the toggle at the end
         &[data-mode="axis"] {
             grid-area: 1 / 1;
@@ -208,7 +211,6 @@
             box-sizing: border-box;
             padding-right: 120px; // room for the mode toggle
             border: 1px solid #adadad;
-            border-radius: 1px;
             background: #fff;
             &:hover {
                 border-color: #878787;
@@ -243,7 +245,6 @@
             grid-template-rows: 28px 24px 28px;
             gap: 0;
             border: 1px dashed #b5b5b2;
-            border-radius: 4px;
             background: #f7f7f5;
 
             .mls-spacing-cell {
@@ -279,7 +280,6 @@
         height: 32px;
         box-sizing: border-box;
         border: 1px solid #adadad;
-        border-radius: 1px;
         background: #fff;
         &:hover {
             border-color: #878787;
@@ -372,7 +372,7 @@
         border: 0;
         background: transparent;
         box-shadow: none;
-        font-size: 13px;
+        font-size: var(--mls-form-font-size);
         font-variant-numeric: tabular-nums;
         &:focus {
             box-shadow: none;
