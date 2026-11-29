@@ -2,7 +2,10 @@
 
 namespace Melios\PageBuilder\Model;
 
+use Magento\Framework\Cache\FrontendInterface;
 use Magento\Framework\Config\DataInterfaceFactory;
+use Magento\Framework\Locale\ResolverInterface;
+use Magento\Framework\Serialize\SerializerInterface;
 use Magento\PageBuilder\Model\Config as PageBuilderConfig;
 use Magento\PageBuilder\Model\Stage\Config\UiComponentConfig;
 use Magento\PageBuilder\Model\WidgetInitializerConfig;
@@ -22,6 +25,7 @@ use Magento\PageBuilder\Model\WidgetInitializerConfig;
 class MobileOverrides
 {
     public const DATA_SCOPE = 'viewport_overrides';
+    private const CACHE_ID = 'melios_pagebuilder_viewport_overrides';
 
     // Differences the rows don't need: what makes a device field, the device hints
     private const IGNORED_KEYS = ['breakpoints', 'default', 'caption', 'placeholder', 'tooltip', 'additionalClasses',
@@ -43,6 +47,9 @@ class MobileOverrides
         private UiComponentConfig $uiComponentConfig,
         private WidgetInitializerConfig $widgetInitializerConfig,
         private DataInterfaceFactory $configFactory,
+        private FrontendInterface $cache,
+        private SerializerInterface $serializer,
+        private ResolverInterface $localeResolver,
         private array $excludedContentTypes = []
     ) {
     }
@@ -61,7 +68,21 @@ class MobileOverrides
             return $this->types;
         }
 
-        $this->types = [];
+        $cacheId = self::CACHE_ID . '_' . $this->localeResolver->getLocale();
+        $cached = $this->cache->load($cacheId);
+        if ($cached !== false) {
+            return $this->types = $this->serializer->unserialize($cached);
+        }
+
+        $this->types = $this->build();
+        $this->cache->save($this->serializer->serialize($this->types), $cacheId);
+
+        return $this->types;
+    }
+
+    private function build(): array
+    {
+        $types = [];
         $excluded = array_filter($this->excludedContentTypes);
         foreach ($this->config->getContentTypes() as $name => $type) {
             $forms = in_array($name, $excluded, true) ? null : $this->getAppearanceForms($type);
@@ -95,11 +116,11 @@ class MobileOverrides
             }
 
             if ($result['forms']) {
-                $this->types[$name] = $result;
+                $types[$name] = $result;
             }
         }
 
-        return $this->types;
+        return $types;
     }
 
     /**

@@ -19,6 +19,7 @@
     <type name="Melios\PageBuilder\Model\MobileOverrides">
         <arguments>
             <argument name="configFactory" xsi:type="object">uiComponentConfigFactory</argument>
+            <argument name="cache" xsi:type="object">Magento\PageBuilder\Model\Cache\Type\EditorConfig</argument>
             <argument name="excludedContentTypes" xsi:type="array"/>
         </arguments>
     </type>
