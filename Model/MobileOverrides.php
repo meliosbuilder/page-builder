@@ -9,7 +9,7 @@ use Magento\PageBuilder\Model\WidgetInitializerConfig;
 
 /**
  * Values of other devices (stage viewports: mobile, and any added in view.xml) edited in the desktop form,
- * for every content type with a form per device. Excluded ones (di.xml) and ones whose config doesn't fit
+ * for every content type with a form per device (or per appearance and device). Excluded ones (di.xml) and ones whose config doesn't fit
  * keep Magento's separate forms.
  *
  * "Shown" fields: hidden in the desktop form, shown by a device form, not a device field (saved with the desktop
@@ -48,9 +48,12 @@ class MobileOverrides
     }
 
     /**
-     * @return array<string, array{form: string, devices: array<string, string[]>, shown: array<string, string[]>,
-     *     adopt: array<string, array<string, array>>}> by content type name, devices: fields by viewport,
-     *     in viewport order; shown: viewports by field; adopt: settings by viewport and field
+     * @return array<string, array{appearances: array<string, array<string, string[]>>,
+     *     forms: array<string, array{devices: array<string, string[]>, shown: array<string, string[]>,
+     *     adopt: array<string, array<string, array>>}>}> by content type name.
+     *     appearances: fields by viewport, per appearance (empty when its form is the same on every device);
+     *     forms: by desktop form; devices: fields by viewport, in viewport order; shown: viewports by field;
+     *     adopt: settings by viewport and field
      */
     public function getContentTypes(): array
     {
@@ -61,15 +64,38 @@ class MobileOverrides
         $this->types = [];
         $excluded = array_filter($this->excludedContentTypes);
         foreach ($this->config->getContentTypes() as $name => $type) {
-            $devices = in_array($name, $excluded, true) ? null : $this->getDeviceFields($type);
-            $adopt = $devices ? $this->getAdopted($type, array_keys($devices)) : null;
-            if ($devices && $adopt !== null) {
-                $this->types[$name] = [
-                    'form' => $type['form'],
+            $forms = in_array($name, $excluded, true) ? null : $this->getAppearanceForms($type);
+            if ($forms === null) {
+                continue;
+            }
+
+            // Every appearance must fit, or the content type keeps Magento's forms
+            $result = ['appearances' => [], 'forms' => []];
+            foreach ($forms as $appearance => [$form, $deviceForms]) {
+                if (!$deviceForms) {
+                    $result['appearances'][$appearance] = [];
+                    continue;
+                }
+                if (isset($result['forms'][$form])) {
+                    $result['appearances'][$appearance] = $result['forms'][$form]['devices'];
+                    continue;
+                }
+
+                $devices = $this->getDeviceFields($form, $deviceForms);
+                $adopt = $devices ? $this->getAdopted($form, $deviceForms) : null;
+                if (!$devices || $adopt === null) {
+                    continue 2;
+                }
+                $result['appearances'][$appearance] = $devices;
+                $result['forms'][$form] = [
                     'devices' => $devices,
-                    'shown' => $this->getShownFields($type, array_keys($devices)),
+                    'shown' => $this->getShownFields($form, $deviceForms),
                     'adopt' => $adopt,
                 ];
+            }
+
+            if ($result['forms']) {
+                $this->types[$name] = $result;
             }
         }
 
@@ -103,8 +129,8 @@ class MobileOverrides
     private function getFormType(string $formName): ?array
     {
         foreach ($this->getContentTypes() as $type) {
-            if ($type['form'] === $formName) {
-                return $type;
+            if (isset($type['forms'][$formName])) {
+                return $type['forms'][$formName];
             }
         }
 
@@ -130,29 +156,52 @@ class MobileOverrides
         return $this->devices;
     }
 
-    private function getDeviceFields(array $type): ?array
+    /**
+     * Like edit.js getFormNamespace(): the desktop form and the device forms of each appearance.
+     * Null when a desktop form has different device forms in two appearances.
+     *
+     * @return array<string, array{0: string, 1: array<string, string>}>|null by appearance
+     */
+    private function getAppearanceForms(array $type): ?array
     {
         if (empty($type['form'])) {
             return null;
         }
 
-        foreach ($type['appearances'] ?? [] as $appearance) {
-            if (!empty($appearance['breakpoints']) || !empty($appearance['form'])) {
+        $result = [];
+        $byForm = [];
+        foreach ($type['appearances'] ?? [] as $name => $appearance) {
+            $form = $appearance['form'] ?? $type['form'];
+            $deviceForms = [];
+            foreach (array_keys($this->getDevices()) as $viewport) {
+                $deviceForm = $appearance['breakpoints'][$viewport]['form']
+                    ?? (empty($appearance['form']) ? $type['breakpoints'][$viewport]['form'] ?? null : null);
+                if ($deviceForm) {
+                    $deviceForms[$viewport] = $deviceForm;
+                }
+            }
+
+            if (isset($byForm[$form]) && $byForm[$form] !== $deviceForms) {
                 return null;
             }
+            $byForm[$form] = $deviceForms;
+            $result[$name] = [$form, $deviceForms];
         }
 
-        // getFields() nests dotted data scopes: they can't be told from array defaults
-        $desktop = array_keys($this->uiComponentConfig->getFields($type['form']));
-        $result = [];
-        foreach (array_keys($this->getDevices()) as $viewport) {
-            $form = $type['breakpoints'][$viewport]['form'] ?? null;
-            if (!$form) {
-                continue;
-            }
+        return $result ?: null;
+    }
 
+    /**
+     * @param array<string, string> $deviceForms by viewport
+     */
+    private function getDeviceFields(string $form, array $deviceForms): ?array
+    {
+        // getFields() nests dotted data scopes: they can't be told from array defaults
+        $desktop = array_keys($this->uiComponentConfig->getFields($form));
+        $result = [];
+        foreach ($deviceForms as $viewport => $deviceForm) {
             // Every device form must fit, or the content type keeps Magento's forms
-            $fields = array_keys($this->uiComponentConfig->getFields($form, $viewport));
+            $fields = array_keys($this->uiComponentConfig->getFields($deviceForm, $viewport));
             if (!$fields || array_diff($fields, $desktop)) {
                 return null;
             }
@@ -164,13 +213,15 @@ class MobileOverrides
 
     /**
      * Settings the device forms change, by viewport and field; null when a change can't be carried over
+     *
+     * @param array<string, string> $deviceForms by viewport
      */
-    private function getAdopted(array $type, array $viewports): ?array
+    private function getAdopted(string $form, array $deviceForms): ?array
     {
-        $desktop = $this->getNodes($type['form']);
+        $desktop = $this->getNodes($form);
         $result = [];
-        foreach ($viewports as $viewport) {
-            $device = $this->getNodes($type['breakpoints'][$viewport]['form']);
+        foreach ($deviceForms as $viewport => $deviceForm) {
+            $device = $this->getNodes($deviceForm);
             if (array_diff_key($device, $desktop) || array_diff_key($desktop, $device)) {
                 return null;
             }
@@ -206,12 +257,12 @@ class MobileOverrides
     /**
      * @return array<string, string[]> viewports by field
      */
-    private function getShownFields(array $type, array $viewports): array
+    private function getShownFields(string $form, array $deviceForms): array
     {
-        $desktop = $this->getFields($type['form']);
+        $desktop = $this->getFields($form);
         $result = [];
-        foreach ($viewports as $viewport) {
-            $device = $this->getFields($type['breakpoints'][$viewport]['form']);
+        foreach ($deviceForms as $viewport => $deviceForm) {
+            $device = $this->getFields($deviceForm);
             foreach ($device as $field => $config) {
                 if (isset($desktop[$field]) && $this->isHidden($desktop[$field])
                     && filter_var($config['visible'] ?? true, FILTER_VALIDATE_BOOLEAN)

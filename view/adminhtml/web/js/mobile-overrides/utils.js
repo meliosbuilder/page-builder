@@ -44,12 +44,26 @@ define([
         hasValue: hasValue,
         emptyLike: emptyLike,
 
-        // Fields by viewport, null when the content type uses Magento's separate forms
-        devices: function (contentType) {
-            const devices = contentType?.config?.viewport_overrides;
+        // Fields by viewport of the appearance (all appearances when none given),
+        // null when the content type uses Magento's separate forms or the appearance's form is the same on every device
+        devices: function (contentType, appearance) {
+            const byAppearance = contentType?.config?.viewport_overrides;
 
-            if (!_.isObject(devices) || _.isEmpty(devices) ||
-                _.some(devices, (fields, name) => !contentType.dataStores?.[name])) {
+            if (!_.isObject(byAppearance) || _.isEmpty(byAppearance)) {
+                return null;
+            }
+
+            const devices = appearance === undefined
+                ? _.reduce(byAppearance, (result, fields) => {
+                    _.each(fields, (keys, name) => {
+                        result[name] = _.union(result[name] || [], keys);
+                    });
+
+                    return result;
+                }, {})
+                : byAppearance[appearance] || {};
+
+            if (_.isEmpty(devices) || _.some(devices, (fields, name) => !contentType.dataStores?.[name])) {
                 return null;
             }
 
@@ -58,6 +72,11 @@ define([
 
         enabled: function (contentType) {
             return !!this.devices(contentType);
+        },
+
+        // Like edit.js getFormNamespace(), but the desktop form in every viewport
+        formNamespace: function (contentType, appearance) {
+            return contentType.config.appearances?.[appearance]?.form || contentType.config.form;
         },
 
         // Any device view: every device row is open
@@ -103,11 +122,12 @@ define([
         // Runs before edit.js "saveAfter", leaving data in the shape it expects for the viewport.
         // "data" is the form provider's own: call the returned function after edit.js.
         save: function (contentType, data) {
-            const devices = this.devices(contentType);
-
-            if (!devices || !_.isObject(data[KEY])) {
+            if (!_.isObject(data[KEY])) {
                 return () => {};
             }
+
+            // Only the saved appearance's fields: values of the others stay as they are
+            const devices = this.devices(contentType, data.appearance) || {};
 
             const fields = _.union(..._.values(devices));
             const backup = _.pick(data, fields.concat(KEY));

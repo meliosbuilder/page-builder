@@ -53,10 +53,15 @@ define([
             });
         });
 
-        ['getFormNamespace', 'getDefaultNamespaceForm'].forEach(method => {
-            proto[method] = wrapper.wrap(proto[method], function (original, ...args) {
-                return mobileOverrides.enabled(this.instance) ? this.instance.config.form : original(...args);
-            });
+        proto.getFormNamespace = wrapper.wrap(proto.getFormNamespace, function (original, ...args) {
+            return mobileOverrides.enabled(this.instance)
+                ? mobileOverrides.formNamespace(this.instance, this.dataStore.get('appearance'))
+                : original(...args);
+        });
+
+        // insert-form.js opens it for appearances without a form of their own
+        proto.getDefaultNamespaceForm = wrapper.wrap(proto.getDefaultNamespaceForm, function (original, ...args) {
+            return mobileOverrides.enabled(this.instance) ? this.instance.config.form : original(...args);
         });
 
         return EditWithMobileOverrides;
