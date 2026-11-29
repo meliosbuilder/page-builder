@@ -7,7 +7,7 @@ use Magento\Framework\View\Layout\Generator\Structure;
 
 /**
  * Page Builder forms: visual selects with text options (Top | Center | Bottom, Appearance)
- * and short plain selects (Never | On Hover | Always) render as pills, plus a dropdown
+ * and short plain and dependent selects (Never | On Hover | Always) render as pills, plus a dropdown
  * that replaces them in a narrow panel when the options' text is too long to fit
  * (counted in the template).
  */
@@ -15,6 +15,8 @@ class UiFormVisualSelect
 {
     private const CORE_TEMPLATE = 'Magento_PageBuilder/form/element/visual-select';
     private const CORE_COMPONENT = 'Magento_PageBuilder/js/form/element/visual-select';
+    // Shown only when it has more than one option (Block: Template), keeps its component
+    private const DEPENDENT_COMPONENT = 'Magento_PageBuilder/js/form/element/dependent-select';
     private const TEMPLATE = 'Melios_PageBuilder/form/element/visual-select';
     private const PRO_ALLOW_EMPTY_TEMPLATE = 'Melios_PageBuilderPro/form/element/visual-select-allow-empty';
 
@@ -40,7 +42,12 @@ class UiFormVisualSelect
             if ($this->isShortSelect($child['config'] ?? [])) {
                 // Core visual select keeps the '' option (Default) as a pill,
                 // plain select turns it into a caption
-                $child['config']['component'] = self::CORE_COMPONENT;
+                if ($child['config']['component'] === self::DEPENDENT_COMPONENT) {
+                    // Pills template reads the notice of the visual select component
+                    $child['config']['noticeMessage'] ??= '';
+                } else {
+                    $child['config']['component'] = self::CORE_COMPONENT;
+                }
                 $child['config']['elementTmpl'] = self::CORE_TEMPLATE;
                 foreach ($child['config']['options'] as &$option) {
                     $option['title'] ??= (string) $option['label'];
@@ -86,7 +93,7 @@ class UiFormVisualSelect
 
     private function isShortSelect(array $config): bool
     {
-        if (($config['component'] ?? '') !== 'Magento_Ui/js/form/element/select'
+        if (!in_array($config['component'] ?? '', ['Magento_Ui/js/form/element/select', self::DEPENDENT_COMPONENT], true)
             || ($config['elementTmpl'] ?? 'ui/form/element/select') !== 'ui/form/element/select'
             || !empty($config['caption'])
             || !empty($config['customEntry'])
