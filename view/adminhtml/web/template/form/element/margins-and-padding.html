@@ -1,8 +1,8 @@
 <!--
     Margins and padding: one Magento field row per group (label + control), laid out like any other field.
-    Each group switches between All / V / H / Sides inputs.
-    Drag to change a value: the left edge of the input in All, the icons in V / H, an edge (or the centre
-    for all sides) of the Sides box. Double click on it clears the value. Arrows step 1 (Shift: 10).
+    Each group switches between All, V/H and Each inputs.
+    Drag to change a value: the left edge of the input in All, the icons in V/H, an edge (or the centre
+    for all sides) of the Each box. Double click on it clears the value. Arrows step 1 (Shift: 10).
     CSS shorthand ("10px 15px") fills the sides: pasted at once, typed when typing stops, on Enter or blur.
 -->
 <!-- ko foreach: spacingRows --><!-- ko with: field --><!-- ko with: $parent.group -->
@@ -28,7 +28,7 @@
                 click: $parent.setMode,
                 disable: $parent.disabled"></button>
         </div>
-        <!-- Sides: the inputs sit on the edges of a box. Edge bands drag their side, the centre all four. -->
+        <!-- Each: the inputs sit on the edges of a box. Edge bands drag their side, the centre all four. -->
         <div class="mls-spacing-inputs" data-bind="attr: {
             'data-mode': mode,
             role: mode() === 'sides' ? 'group' : null,

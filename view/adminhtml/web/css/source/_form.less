@@ -153,7 +153,7 @@
     font-weight: normal;
 }
 // Control: line 1 holds the All input with the mode toggle at its end and the mobile icon after it.
-// V / H: both inputs on line 1 too, in one frame with the toggle. Sides: the box goes to line 2.
+// V/H: both inputs on line 1 too, in one frame with the toggle. Each: the box goes to line 2.
 .admin__field-mobile-breakpoint-notice:has(.mls-spacing) {
     margin-top: 2rem; // space for .admin__field-tooltip above field
 }
@@ -249,7 +249,7 @@
                 }
             }
         }
-        // Sides: a box, each input on its edge (cells come last in the DOM: Tab goes top, right, bottom, left)
+        // Each: a box, each input on its edge (cells come last in the DOM: Tab goes top, right, bottom, left)
         &[data-mode="sides"] {
             grid-template-columns: 56px minmax(0, 1fr) 56px;
             grid-template-rows: 28px 24px 28px;

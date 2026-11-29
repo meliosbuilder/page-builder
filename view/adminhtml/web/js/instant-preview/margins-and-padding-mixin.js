@@ -26,7 +26,7 @@ define([
         sides: ['top', 'right', 'bottom', 'left']
     };
 
-    // Drag handles of the V / H inputs. All has no icon (the label drags), Sides uses the box edges.
+    // Drag handles of the V/H inputs. All has no icon (the label drags), Each uses the box edges.
     const arrow = path => '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
         'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>';
     const ICONS = {
@@ -239,7 +239,7 @@ define([
                     return false;
                 };
 
-                // All sides at once: the centre of the Sides box
+                // All sides at once: the centre of the Each box
                 const scrubAll = (data, event) => {
                     const start = values();
 
@@ -266,10 +266,10 @@ define([
                 });
 
                 // Returns the index of the input to focus.
-                // All, or top in Sides: CSS shorthand, "10px 15px" => top/bottom 10, left/right 15.
-                // V / H, two values: the input's own sides, "10 20" in V => top 10, bottom 20; "5 8" in H => left 5, right 8.
-                // V / H, more values: CSS shorthand.
-                // Later side in Sides: values go on side by side from it, "15 9" in right => right 15, bottom 9.
+                // All, or top in Each: CSS shorthand, "10px 15px" => top/bottom 10, left/right 15.
+                // V/H, two values: the input's own sides, "10 20" in V => top 10, bottom 20; "5 8" in H => left 5, right 8.
+                // V/H, more values: CSS shorthand.
+                // Later side in Each: values go on side by side from it, "15 9" in right => right 15, bottom 9.
                 const split = (text, key) => {
                     const parts = text.trim().split(/\s+/).map(clean);
                     const start = INPUTS[key].sides[0];
@@ -346,7 +346,7 @@ define([
                         value: value,
                         icon: ICONS[key] || '',
                         ariaLabel: `${label} ${sideLabel}`,
-                        // V / H and Sides inputs are narrow: a dash says "not set"
+                        // V/H and Each inputs are narrow: a dash says "not set"
                         placeholder: key === 'all' ? placeholder : '–',
                         scrubTitle: $t('Drag to change, double-click to clear'),
                         invalid: ko.pureComputed(() => !isValid(value())),
@@ -418,7 +418,7 @@ define([
                         // Double click on the drag handle: back to default
                         reset: () => unset(sides),
 
-                        // V / H icon, Sides box edge
+                        // V/H icon, Each box edge
                         scrub: (data, event) => {
                             if (this.disabled() || !canNudge()) {
                                 return true;
@@ -447,8 +447,8 @@ define([
                     values: values,
                     modes: [
                         { id: 'all', label: $t('All') },
-                        { id: 'axis', label: 'V / H' },
-                        { id: 'sides', label: $t('Sides') }
+                        { id: 'axis', label: 'V/H' },
+                        { id: 'sides', label: $t('Each') }
                     ],
                     inputs: ko.pureComputed(() => MODE_INPUTS[mode()].map(key => inputs[key])),
 
