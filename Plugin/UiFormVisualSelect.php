@@ -16,6 +16,7 @@ class UiFormVisualSelect
     private const CORE_TEMPLATE = 'Magento_PageBuilder/form/element/visual-select';
     private const CORE_COMPONENT = 'Magento_PageBuilder/js/form/element/visual-select';
     private const TEMPLATE = 'Melios_PageBuilder/form/element/visual-select';
+    private const PRO_ALLOW_EMPTY_TEMPLATE = 'Melios_PageBuilderPro/form/element/visual-select-allow-empty';
 
     public function afterGenerate(
         Structure $subject,
@@ -68,7 +69,9 @@ class UiFormVisualSelect
 
     private function isTextSelect(array $config): bool
     {
-        if (($config['elementTmpl'] ?? '') !== self::CORE_TEMPLATE || empty($config['options'])) {
+        if (!in_array($config['elementTmpl'] ?? '', [self::CORE_TEMPLATE, self::PRO_ALLOW_EMPTY_TEMPLATE], true)
+            || empty($config['options'])
+        ) {
             return false;
         }
 

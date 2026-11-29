@@ -16,6 +16,7 @@ var config = {
             },
             'Magento_PageBuilder/js/content-type/preview': {
                 'Melios_PageBuilder/js/image-editor/content-type-preview-mixin': true,
+                'Melios_PageBuilder/js/mobile-overrides/preview-mixin': true,
             },
 
             // Hide/Show: per-breakpoint visibility dropdown on the eye icon
@@ -29,6 +30,7 @@ var config = {
 
             'Magento_Ui/js/form/element/abstract': {
                 'Melios_PageBuilder/js/instant-preview/abstract-element-mixin': true,
+                'Melios_PageBuilder/js/mobile-overrides/field-mixin': true,
             },
             'Magento_Ui/js/dynamic-rows/dynamic-rows': {
                 'Melios_PageBuilder/js/instant-preview/dynamic-rows-mixin': true,
@@ -36,11 +38,15 @@ var config = {
             'Magento_PageBuilder/js/modal/modal': {
                 'Melios_PageBuilder/js/instant-preview/modal-mixin': true,
             },
+            'Magento_PageBuilder/js/form/element/visual-select': {
+                'Melios_PageBuilder/js/form/element/visual-select-mixin': true,
+            },
             'Magento_PageBuilder/js/form/element/margins-and-padding': {
                 'Melios_PageBuilder/js/instant-preview/margins-and-padding-mixin': true,
             },
             'Magento_PageBuilder/js/content-type-menu/edit': {
                 'Melios_PageBuilder/js/instant-preview/edit-content-mixin': true,
+                'Melios_PageBuilder/js/mobile-overrides/edit-mixin': true,
             },
             'Magento_Ui/js/form/element/wysiwyg': {
                 'Melios_PageBuilder/js/instant-preview/wysiwyg-mixin': true,

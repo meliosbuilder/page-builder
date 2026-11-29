@@ -10,6 +10,16 @@
         <plugin name="melios_page_builder_visual_select" type="Melios\PageBuilder\Plugin\UiFormVisualSelect" />
         <!-- Image uploaders: compact image picker -->
         <plugin name="melios_page_builder_image_picker" type="Melios\PageBuilder\Plugin\UiFormImagePicker" />
+        <!-- Mobile values in the desktop form, see Melios\PageBuilder\Model\MobileOverrides -->
+        <plugin name="melios_page_builder_mobile_overrides" type="Melios\PageBuilder\Plugin\UiFormMobileOverrides" />
+    </type>
+    <type name="Magento\PageBuilder\Model\Stage\Config">
+        <plugin name="melios_page_builder_mobile_overrides" type="Melios\PageBuilder\Plugin\StageConfigMobileOverrides" />
+    </type>
+    <type name="Melios\PageBuilder\Model\MobileOverrides">
+        <arguments>
+            <argument name="excludedContentTypes" xsi:type="array"/>
+        </arguments>
     </type>
 
     <!-- Magento < 2.4.7 -->

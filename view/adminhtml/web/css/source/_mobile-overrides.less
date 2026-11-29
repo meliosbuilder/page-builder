@@ -1,0 +1,76 @@
+// Phone badge and "on mobile" rows (Melios_PageBuilder/js/mobile-overrides)
+.mls-mobile-label:has(> .mls-mobile-badge) {
+    position: relative;
+    padding-right: 1rem !important; // form styles reset label padding with long selectors
+
+    // Long labels wrap before the badge
+    > label {
+        display: inline-block;
+        max-width: 100%;
+        white-space: normal;
+    }
+}
+
+.mls-mobile-badge {
+    position: absolute;
+    top: 7px;
+    right: -8px;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 2px;
+    border-radius: 4px;
+    background: #f1efe8;
+    color: #2c2c2a;
+    cursor: pointer;
+    transition: background-color .1s ease-out, color .1s ease-out;
+
+    &:hover {
+        background: #d3d1c7;
+    }
+
+    &._active,
+    &._active:hover {
+        background: #2c2c2a;
+        color: #fff;
+    }
+
+    &._active:not(._locked):hover {
+        background: #000;
+    }
+
+    &._locked {
+        cursor: default;
+    }
+
+    &:focus {
+        outline: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid #007bdb;
+        outline-offset: 1px;
+    }
+
+    svg {
+        display: block;
+        width: 12px;
+        height: 12px;
+    }
+}
+
+.mls-mobile-row-label {
+    color: #858585;
+}
+
+// Mobile view: the mobile value is the one being edited
+body.melios-instant-preview {
+    &:has(.page-builder-viewport.desktop-switcher:enabled) .mls-mobile-row-label {
+        color: inherit;
+    }
+}
+
+// "on mobile" row sits close to its desktop row
+.admin__fieldset > .admin__field:has(> .mls-mobile-label._mobile-row) {
+    margin-top: -.8rem;
+}

@@ -5,8 +5,9 @@ define([
     'uiRegistry',
     'mageUtils',
     'Magento_PageBuilder/js/config',
-    'Magento_PageBuilder/js/events'
-], function ($, _, ko, registry, utils, Config, events) {
+    'Magento_PageBuilder/js/events',
+    'Melios_PageBuilder/js/mobile-overrides/utils'
+], function ($, _, ko, registry, utils, Config, events, mobileOverrides) {
     'use strict';
 
     var allowUpdateModalSource = true,
@@ -94,15 +95,27 @@ define([
                 return;
             }
 
-            // Only for undo/redo: while typing, a value equal to desktop must stay in the field
-            if (restoring) {
+            // The state is merged for the viewport, this form wants desktop and mobile values
+            if (mobileOverrides.fields(contentType)) {
+                data = mobileOverrides.formData(contentType);
+
+                // Only for undo/redo: while typing, a mobile value equal to desktop must stay in the field
+                if (restoring) {
+                    mobileOverrides.fields(contentType).forEach(key => {
+                        data[`${mobileOverrides.KEY}.${key}`] = data[mobileOverrides.KEY][key]
+                            ?? mobileOverrides.emptyLike(topSource.data[mobileOverrides.KEY]?.[key]);
+                    });
+                }
+                delete data[mobileOverrides.KEY];
+            } else if (restoring) {
+                // Only for undo/redo: while typing, a value equal to desktop must stay in the field
                 data = blankInheritedFields(data, contentType);
             }
 
             clearTimeout(allowUpdateModalSourceTimer);
             allowUpdateModalSourceTimer = setTimeout(() => allowUpdateModalSource = true, 100);
             _.each(data, (v, k) => {
-                if (!_.isEqual(topSource.data[k], v)) {
+                if (!_.isEqual(topSource.get(`data.${k}`), v)) {
                     var el = ko.dataFor(modal.find(`[name="${k}"]`).closest('[data-bind]')[0]);
 
                     allowUpdateModalSource = false;

@@ -1,8 +1,9 @@
 define([
     'underscore',
     'ko',
-    'mage/translate'
-], function (_, ko, $t) {
+    'mage/translate',
+    'Melios_PageBuilder/js/mobile-overrides/utils'
+], function (_, ko, $t, mobileOverrides) {
     'use strict';
 
     const SIDES = ['top', 'right', 'bottom', 'left'];
@@ -64,6 +65,72 @@ define([
                     this._createSpacingGroup('padding', $t('Padding'))
                 ];
 
+                // Each group, then its "on mobile" row when open (margin and padding separately)
+                this.spacingRows = ko.pureComputed(() => {
+                    const clone = this.mobileClone?.();
+
+                    return this.spacingGroups.flatMap((group, i) => clone?.mobileGroupOpen?.[group.type]()
+                        ? [{ field: this, group }, { field: clone, group: clone.spacingGroups[i] }]
+                        : [{ field: this, group }]);
+                });
+
+                return this;
+            },
+
+            // Mobile copy: a phone badge per group
+            initialize: function () {
+                this._super();
+
+                if (!this.mobileOverrideOf) {
+                    return this;
+                }
+
+                const value = this.value() || {};
+
+                this.mobileGroupOpen = {};
+                this.mobileGroupBadges = {};
+                this.spacingGroups.forEach(group => {
+                    const open = ko.observable(this.mobileLocked || mobileOverrides.isMobileViewport() ||
+                        mobileOverrides.hasValue(value[group.type]));
+                    let stash = null;
+                    const badge = {
+                        mobileOpen: open,
+                        mobileLocked: this.mobileLocked,
+                        toggleMobile: () => {
+                            if (this.mobileLocked) {
+                                return false;
+                            }
+
+                            if (open()) {
+                                stash = mobileOverrides.hasValue(group.values()) ? group.values() : null;
+                                group.resetAll();
+                                open(false);
+                            } else {
+                                if (stash && !mobileOverrides.hasValue(group.values())) {
+                                    group.setValues(stash);
+                                }
+                                stash = null;
+                                open(true);
+                            }
+
+                            return false;
+                        },
+                        toggleMobileByKey: (data, event) => event.key === 'Enter' || event.key === ' '
+                            ? badge.toggleMobile()
+                            : true
+                    };
+
+                    this.mobileGroupOpen[group.type] = open;
+                    this.mobileGroupBadges[group.type] = badge;
+                });
+
+                // A value from outside (undo) shows its rows
+                this.value.subscribe(data => this.spacingGroups.forEach(group => {
+                    if (mobileOverrides.hasValue(data?.[group.type])) {
+                        this.mobileGroupOpen[group.type](true);
+                    }
+                }));
+
                 return this;
             },
 
@@ -102,7 +169,14 @@ define([
                 const write = (sides, list) => {
                     this._spacingWriting = true;
                     try {
-                        sides.forEach((side, i) => observables[side](list[i]));
+                        // One value update for all sides: instant preview drops saves after the first
+                        this._spacingBatch = true;
+                        try {
+                            sides.forEach((side, i) => observables[side](list[i]));
+                        } finally {
+                            this._spacingBatch = false;
+                        }
+                        this.updateValue();
                     } finally {
                         this._spacingWriting = false;
                     }
@@ -356,7 +430,9 @@ define([
                 const inputs = _.mapObject(INPUTS, (config, key) => createInput(key));
 
                 return {
+                    type: type,
                     label: label,
+                    setValues: set,
                     modesLabel: $t('%1 input mode').replace('%1', label),
                     sidesLabel: $t('%1 per side').replace('%1', label),
                     scrubTitle: $t('Drag to change, double-click to clear'),
@@ -396,6 +472,13 @@ define([
                         }
                     }
                 };
+            },
+
+            // Sides written together update the value once, see write()
+            updateValue: function () {
+                if (!this._spacingBatch) {
+                    this._super();
+                }
             },
 
             // Fixed not working "reset"

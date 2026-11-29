@@ -122,17 +122,27 @@
     }
 }
 
-// Small text visual select (Plugin/UiFormVisualSelect): pills by default,
-// a dropdown instead of them in a narrow panel when their text is too long to fit
-.mls-visual-select .mls-visual-select-dropdown {
-    display: none;
-}
-[data-mls-size="sm"] .mls-visual-select.mls-visual-select-many {
-    ol {
-        display: none !important;
-    }
+// Small text visual select (Plugin/UiFormVisualSelect): pills, a dropdown when they wrap.
+// Wrapped pills stay laid out (hidden) to be measured on resize, see visual-select-mixin.js
+.mls-visual-select {
+    position: relative;
+
     .mls-visual-select-dropdown {
-        display: block;
+        display: none;
+    }
+
+    &._wraps {
+        ol {
+            position: absolute !important;
+            top: 0;
+            left: 0;
+            right: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .mls-visual-select-dropdown {
+            display: block;
+        }
     }
 }
 
