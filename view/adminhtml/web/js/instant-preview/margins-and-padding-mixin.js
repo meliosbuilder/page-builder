@@ -65,51 +65,45 @@ define([
                     this._createSpacingGroup('padding', $t('Padding'))
                 ];
 
-                // Each group, then its "on mobile" row when open (margin and padding separately)
-                this.spacingRows = ko.pureComputed(() => {
-                    const clone = this.mobileClone?.();
+                // Each group, then its device rows when open (margin and padding separately)
+                this.spacingRows = ko.pureComputed(() => this.spacingGroups.flatMap((group, i) => [{ field: this, group }]
+                    .concat(this.mobileGroupOpen?.[group.type]()
+                        ? this.mobileClones().map(clone => ({ field: clone, group: clone.spacingGroups[i] }))
+                        : [])));
 
-                    return this.spacingGroups.flatMap((group, i) => clone?.mobileGroupOpen?.[group.type]()
-                        ? [{ field: this, group }, { field: clone, group: clone.spacingGroups[i] }]
-                        : [{ field: this, group }]);
-                });
-
-                return this;
-            },
-
-            // Mobile copy: a phone badge per group
-            initialize: function () {
-                this._super();
-
-                if (!this.mobileOverrideOf) {
-                    return this;
-                }
-
-                const value = this.value() || {};
-
+                // Desktop field: a phone badge per group, for the rows of every device
                 this.mobileGroupOpen = {};
                 this.mobileGroupBadges = {};
-                this.spacingGroups.forEach(group => {
-                    const open = ko.observable(this.mobileLocked || mobileOverrides.isMobileViewport() ||
-                        mobileOverrides.hasValue(value[group.type]));
-                    let stash = null;
+                this.spacingGroups.forEach((group, i) => {
+                    const open = ko.observable(false);
+                    const groupOf = clone => clone.spacingGroups[i];
                     const badge = {
                         mobileOpen: open,
-                        mobileLocked: this.mobileLocked,
+                        mobileLocked: false,
                         toggleMobile: () => {
-                            if (this.mobileLocked) {
-                                return false;
-                            }
+                            const clones = this.mobileClones();
 
                             if (open()) {
-                                stash = mobileOverrides.hasValue(group.values()) ? group.values() : null;
-                                group.resetAll();
+                                clones.forEach(clone => {
+                                    const values = groupOf(clone).values();
+
+                                    clone.mobileGroupStash = Object.assign(clone.mobileGroupStash || {}, {
+                                        [group.type]: mobileOverrides.hasValue(values) ? values : null
+                                    });
+                                    groupOf(clone).resetAll();
+                                });
                                 open(false);
                             } else {
-                                if (stash && !mobileOverrides.hasValue(group.values())) {
-                                    group.setValues(stash);
-                                }
-                                stash = null;
+                                clones.forEach(clone => {
+                                    const stash = clone.mobileGroupStash?.[group.type];
+
+                                    if (stash && !mobileOverrides.hasValue(groupOf(clone).values())) {
+                                        groupOf(clone).setValues(stash);
+                                    }
+                                    if (clone.mobileGroupStash) {
+                                        clone.mobileGroupStash[group.type] = null;
+                                    }
+                                });
                                 open(true);
                             }
 
@@ -124,14 +118,24 @@ define([
                     this.mobileGroupBadges[group.type] = badge;
                 });
 
-                // A value from outside (undo) shows its rows
-                this.value.subscribe(data => this.spacingGroups.forEach(group => {
-                    if (mobileOverrides.hasValue(data?.[group.type])) {
+                return this;
+            },
+
+            // A value from outside (undo) shows its rows
+            onMobileValue: function (value) {
+                this._super(value);
+                this.spacingGroups.forEach(group => {
+                    if (mobileOverrides.hasValue(value?.[group.type])) {
                         this.mobileGroupOpen[group.type](true);
                     }
-                }));
+                });
+            },
 
-                return this;
+            syncMobileOpen: function () {
+                this._super();
+
+                _.each(this.mobileGroupOpen, (open, type) => open(mobileOverrides.isDeviceViewport() ||
+                    this.mobileClones().some(clone => mobileOverrides.hasValue(clone.value()?.[type]))));
             },
 
             setInitialValue: function () {

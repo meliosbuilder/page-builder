@@ -6,7 +6,7 @@ use Magento\PageBuilder\Model\Stage\Config;
 use Melios\PageBuilder\Model\MobileOverrides;
 
 /**
- * Tells the stage which content types edit mobile values in the desktop form
+ * Tells the stage which content types edit other devices' values in the desktop form: fields by viewport
  */
 class StageConfigMobileOverrides
 {
@@ -19,7 +19,7 @@ class StageConfigMobileOverrides
     {
         foreach ($this->mobileOverrides->getContentTypes() as $name => $type) {
             if (isset($result['content_types'][$name])) {
-                $result['content_types'][$name]['mobile_overrides'] = $type['fields'];
+                $result['content_types'][$name]['viewport_overrides'] = $type['devices'];
             }
         }
 

@@ -559,9 +559,9 @@ body.melios-instant-preview {
     }
 }
 
-// Mobile view: all fields stay editable; shared (all devices) fields and desktop values are dimmed,
-// "on mobile" rows are not
-@mls-mobile-fields: ~'.admin__field-mobile-breakpoint-notice, .admin__field-min-height-mobile-with-notice, .admin__field-min-height-mobile, .mls-mobile-label._mobile-row, .mls-mobile-label._mobile-only';
+// Device views: all fields stay editable; shared (all devices) fields, desktop values and other devices'
+// rows are dimmed, the current device's rows are not
+@mls-mobile-fields: ~'.admin__field-mobile-breakpoint-notice, .admin__field-min-height-mobile-with-notice, .admin__field-min-height-mobile, .mls-mobile-label._current-device';
 body.melios-instant-preview {
     &:has(.page-builder-viewport.desktop-switcher:enabled) {
         .pagebuilder_modal_form_pagebuilder_modal_form_modal {

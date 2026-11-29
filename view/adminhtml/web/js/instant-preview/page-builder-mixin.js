@@ -1,9 +1,13 @@
 define([
     'jquery',
+    'underscore',
     'knockout',
+    'uiRegistry',
+    'Magento_PageBuilder/js/config',
     'Magento_PageBuilder/js/events',
     'Melios_PageBuilder/js/instant-preview/top-modal-utils',
-], function ($, ko, events, topModalUtils) {
+    'Melios_PageBuilder/js/mobile-overrides/utils',
+], function ($, _, ko, registry, Config, events, topModalUtils, mobileOverrides) {
     'use strict';
 
     $('body').addClass('melios-instant-preview');
@@ -51,6 +55,16 @@ define([
         }
     });
 
+    // Like edit.js getFormNamespace() and open(): a viewport form or viewport fields change what the form shows
+    function hasViewportForm(contentType) {
+        var data = contentType.dataStore.getState(),
+            breakpoints = contentType.config.appearances?.[data.appearance]?.breakpoints || {};
+
+        return _.some(Config.getConfig('viewports'), (viewport, name) => name !== Config.getConfig('defaultViewport') &&
+            (breakpoints[name]?.form ||
+                contentType.config.breakpoints?.[name]?.fields && !_.isEmpty(contentType.getViewportFields(name, data))));
+    }
+
     // Update form when switching view mode
     var lastEdit, prevEdit, prevSyncFn;
     events.on('contentType:editBefore', (data) => {
@@ -64,7 +78,45 @@ define([
             return;
         }
 
+        // The desktop form edits every viewport: only the device rows follow it
+        if (mobileOverrides.enabled(lastEdit)) {
+            var source = ko.dataFor(popup.find('[name="appearance"]')[0])?.source;
+
+            registry
+                .filter(cmp => cmp.mobileOverride?.length && cmp.provider === source?.name)
+                .forEach(cmp => cmp.syncMobileOpen());
+
+            return;
+        }
+
+        // Same form and data in every viewport: nothing to reload
+        if (!hasViewportForm(lastEdit)) {
+            return;
+        }
+
+        // Magento's mobile form: reopen it at the same scroll position
+        var scroller = popup.find('.modal-inner-wrap')[0],
+            scrollTop = scroller?.scrollTop,
+            until = Date.now() + 2000;
+
         lastEdit.preview.onOptionEdit();
+
+        // The form renders async and grows: wait until it's tall enough
+        (function restore() {
+            var el = popup.find('.modal-inner-wrap')[0];
+
+            if (!scrollTop || !el) {
+                return;
+            }
+
+            if (el.scrollHeight - el.clientHeight >= scrollTop) {
+                el.scrollTop = scrollTop;
+            } else if (Date.now() < until) {
+                requestAnimationFrame(restore);
+            } else {
+                el.scrollTop = scrollTop;
+            }
+        })();
     });
 
     // Update form data when inline editor inside preview stage is used

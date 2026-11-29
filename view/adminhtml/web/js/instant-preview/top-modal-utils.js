@@ -96,17 +96,19 @@ define([
             }
 
             // The state is merged for the viewport, this form wants desktop and mobile values
-            if (mobileOverrides.fields(contentType)) {
+            if (mobileOverrides.enabled(contentType)) {
+                const KEY = mobileOverrides.KEY;
+
                 data = mobileOverrides.formData(contentType);
 
-                // Only for undo/redo: while typing, a mobile value equal to desktop must stay in the field
+                // Only for undo/redo: while typing, a device value equal to desktop must stay in the field
                 if (restoring) {
-                    mobileOverrides.fields(contentType).forEach(key => {
-                        data[`${mobileOverrides.KEY}.${key}`] = data[mobileOverrides.KEY][key]
-                            ?? mobileOverrides.emptyLike(topSource.data[mobileOverrides.KEY]?.[key]);
-                    });
+                    _.each(mobileOverrides.devices(contentType), (fields, name) => fields.forEach(key => {
+                        data[`${KEY}.${name}.${key}`] = data[KEY][name]?.[key]
+                            ?? mobileOverrides.emptyLike(topSource.data[KEY]?.[name]?.[key]);
+                    }));
                 }
-                delete data[mobileOverrides.KEY];
+                delete data[KEY];
             } else if (restoring) {
                 // Only for undo/redo: while typing, a value equal to desktop must stay in the field
                 data = blankInheritedFields(data, contentType);

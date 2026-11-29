@@ -1,11 +1,11 @@
-<!-- Phone badge, $data is the mobile copy of the field -->
+<!-- Phone badge, $data is the desktop field (or a device-only copy): opens the rows of every device -->
 <span class="mls-mobile-badge" role="button" data-bind="
     css: {_active: mobileOpen(), _locked: mobileLocked},
     attr: {
         tabindex: mobileLocked ? -1 : 0,
         'aria-pressed': mobileOpen() ? 'true' : 'false',
         'aria-disabled': mobileLocked ? 'true' : null,
-        title: mobileLocked ? $t('Mobile value') : (mobileOpen() ? $t('Remove mobile value') : $t('Set a different value on mobile'))
+        title: mobileLocked ? $t('Device value') : (mobileOpen() ? $t('Remove device values') : $t('Set different values on other devices'))
     },
     click: toggleMobile,
     clickBubble: false,

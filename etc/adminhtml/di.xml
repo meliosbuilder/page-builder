@@ -18,6 +18,7 @@
     </type>
     <type name="Melios\PageBuilder\Model\MobileOverrides">
         <arguments>
+            <argument name="configFactory" xsi:type="object">uiComponentConfigFactory</argument>
             <argument name="excludedContentTypes" xsi:type="array"/>
         </arguments>
     </type>

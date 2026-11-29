@@ -1,4 +1,4 @@
-// Phone badge and "on mobile" rows (Melios_PageBuilder/js/mobile-overrides)
+// Phone badge and "on <device>" rows (Melios_PageBuilder/js/mobile-overrides)
 .mls-mobile-label:has(> .mls-mobile-badge) {
     position: relative;
     padding-right: 1rem !important; // form styles reset label padding with long selectors
@@ -63,14 +63,12 @@
     color: #858585;
 }
 
-// Mobile view: the mobile value is the one being edited
-body.melios-instant-preview {
-    &:has(.page-builder-viewport.desktop-switcher:enabled) .mls-mobile-row-label {
-        color: inherit;
-    }
+// The current device's value is the one being edited
+.mls-mobile-label._current-device .mls-mobile-row-label {
+    color: inherit;
 }
 
-// "on mobile" row sits close to its desktop row
+// "on <device>" rows sit close to the desktop row
 .admin__fieldset > .admin__field:has(> .mls-mobile-label._mobile-row) {
     margin-top: -.8rem;
 }

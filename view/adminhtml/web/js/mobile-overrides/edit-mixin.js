@@ -1,4 +1,4 @@
-// Content types with mobile overrides open the desktop form in every viewport
+// Content types with viewport overrides open the desktop form in every viewport
 define([
     'mage/utils/wrapper',
     'Magento_PageBuilder/js/events',
@@ -11,7 +11,7 @@ define([
 
         // Handlers around edit.js's own "saveAfter" one: same data object, run in order
         function EditWithMobileOverrides(instance, dataStore) {
-            const enabled = !!mobileOverrides.fields(instance);
+            const enabled = mobileOverrides.enabled(instance);
             const event = 'form:' + instance.id + ':saveAfter';
             let restore = null;
 
@@ -34,7 +34,7 @@ define([
         EditWithMobileOverrides.prototype = proto;
 
         proto.open = wrapper.wrap(proto.open, function (original) {
-            if (!mobileOverrides.fields(this.instance)) {
+            if (!mobileOverrides.enabled(this.instance)) {
                 return original();
             }
 
@@ -55,7 +55,7 @@ define([
 
         ['getFormNamespace', 'getDefaultNamespaceForm'].forEach(method => {
             proto[method] = wrapper.wrap(proto[method], function (original, ...args) {
-                return mobileOverrides.fields(this.instance) ? this.instance.config.form : original(...args);
+                return mobileOverrides.enabled(this.instance) ? this.instance.config.form : original(...args);
             });
         });
 

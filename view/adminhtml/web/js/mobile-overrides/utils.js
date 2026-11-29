@@ -1,16 +1,22 @@
-// The form gets desktop values plus "mobile_overrides": {field: mobile value}
+// The form gets desktop values plus "viewport_overrides": {viewport: {field: that device's value}}
 define([
     'underscore',
+    'ko',
     'mageUtils',
-    'Magento_PageBuilder/js/config'
-], function (_, utils, Config) {
+    'Magento_PageBuilder/js/config',
+    'Magento_PageBuilder/js/events'
+], function (_, ko, utils, Config, events) {
     'use strict';
 
-    const VIEWPORT = 'mobile';
-    const KEY = 'mobile_overrides';
+    const KEY = 'viewport_overrides';
 
     const copy = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
     const desktopStore = contentType => contentType.dataStores[Config.getConfig('defaultViewport')];
+
+    // Current stage viewport, for bindings
+    const viewport = ko.observable(Config.getConfig('viewport'));
+
+    events.on('stage:viewportChangeAfter', () => viewport(Config.getConfig('viewport')));
 
     function hasValue(value) {
         if (value === null || value === undefined) {
@@ -34,18 +40,32 @@ define([
 
     return {
         KEY: KEY,
-        VIEWPORT: VIEWPORT,
+        viewport: viewport,
         hasValue: hasValue,
         emptyLike: emptyLike,
 
-        // Null when the content type uses Magento's separate mobile form
-        fields: function (contentType) {
-            const fields = contentType?.config?.mobile_overrides;
+        // Fields by viewport, null when the content type uses Magento's separate forms
+        devices: function (contentType) {
+            const devices = contentType?.config?.viewport_overrides;
 
-            return _.isArray(fields) && fields.length && contentType.dataStores?.[VIEWPORT] ? fields : null;
+            if (!_.isObject(devices) || _.isEmpty(devices) ||
+                _.some(devices, (fields, name) => !contentType.dataStores?.[name])) {
+                return null;
+            }
+
+            return devices;
         },
 
-        isMobileViewport: () => Config.getConfig('viewport') === VIEWPORT,
+        enabled: function (contentType) {
+            return !!this.devices(contentType);
+        },
+
+        // Any device view: every device row is open
+        isDeviceViewport: () => {
+            const current = Config.getConfig('viewport');
+
+            return !!current && current !== Config.getConfig('defaultViewport');
+        },
 
         // Same check as ContentType.getDiffViewportFields(), which decides what gets saved
         isOverride: (value, desktopValue) => {
@@ -56,13 +76,17 @@ define([
 
         overrides: function (contentType) {
             const desktop = desktopStore(contentType).getState();
-            const mobile = contentType.dataStores[VIEWPORT].getState();
             const result = {};
 
-            this.fields(contentType).forEach(key => {
-                if (this.isOverride(mobile[key], desktop[key])) {
-                    result[key] = copy(mobile[key]);
-                }
+            _.each(this.devices(contentType), (fields, name) => {
+                const state = contentType.dataStores[name].getState();
+
+                result[name] = {};
+                fields.forEach(key => {
+                    if (this.isOverride(state[key], desktop[key])) {
+                        result[name][key] = copy(state[key]);
+                    }
+                });
             });
 
             return result;
@@ -79,33 +103,42 @@ define([
         // Runs before edit.js "saveAfter", leaving data in the shape it expects for the viewport.
         // "data" is the form provider's own: call the returned function after edit.js.
         save: function (contentType, data) {
-            const fields = this.fields(contentType);
+            const devices = this.devices(contentType);
+
+            if (!devices || !_.isObject(data[KEY])) {
+                return () => {};
+            }
+
+            const fields = _.union(..._.values(devices));
             const backup = _.pick(data, fields.concat(KEY));
-            const overrides = data[KEY] || {};
+            const overrides = data[KEY];
             const desktop = desktopStore(contentType);
-            const mobile = contentType.dataStores[VIEWPORT];
-            const inMobile = this.isMobileViewport();
+            const current = Config.getConfig('viewport');
 
             delete data[KEY];
 
-            fields.forEach(key => {
-                const override = this.isOverride(overrides[key], data[key]);
+            _.each(devices, (deviceFields, name) => {
+                const store = contentType.dataStores[name];
 
-                // In mobile view Magento doesn't write mobile fields to the desktop store
-                if (inMobile) {
-                    desktop.set(key, copy(data[key]));
-                }
+                deviceFields.forEach(key => {
+                    const value = overrides[name]?.[key];
+                    const override = this.isOverride(value, backup[key]);
 
-                if (override) {
-                    mobile.set(key, copy(overrides[key]));
-                } else {
-                    mobile.unset(key);
-                }
+                    if (override) {
+                        store.set(key, copy(value));
+                    } else {
+                        store.unset(key);
+                    }
 
-                // edit.js: an empty mobile value is inherited from desktop
-                if (inMobile) {
-                    data[key] = override ? copy(overrides[key]) : undefined;
-                }
+                    if (name !== current) {
+                        return;
+                    }
+
+                    // In a device view Magento writes that device's fields to its store only
+                    desktop.set(key, copy(backup[key]));
+                    // edit.js: an empty device value is inherited from desktop
+                    data[key] = override ? copy(value) : undefined;
+                });
             });
 
             return () => {

@@ -7,12 +7,14 @@ use Magento\Framework\View\Layout\Generator\Structure;
 use Melios\PageBuilder\Model\MobileOverrides;
 
 /**
- * Adds a copy of each mobile field that edits "mobile_overrides.<field>".
- * A field hidden in the desktop form is mobile-only: its copy takes its place.
+ * Adds a copy of each device field per device that has it, editing "viewport_overrides.<viewport>.<field>".
+ * A field hidden in the desktop form is device-only: its copies take its place.
+ * A hidden field a device form shows (not a device field) is shown as that device's row, without a copy.
  */
 class UiFormMobileOverrides
 {
-    private const SUFFIX = '__mobile';
+    // Settings the device forms change, by viewport and field (of the form being processed)
+    private array $adopted = [];
 
     public function __construct(
         private MobileOverrides $mobileOverrides
@@ -29,16 +31,21 @@ class UiFormMobileOverrides
                 continue;
             }
 
-            $fields = $this->mobileOverrides->getFormFields($name);
-            if ($fields) {
-                $result['components'][$name]['children'][$name] = $this->process($form['children'][$name], $fields);
+            $devices = $this->mobileOverrides->getFormDevices($name);
+            if ($devices) {
+                $this->adopted = $this->mobileOverrides->getFormAdopted($name);
+                $result['components'][$name]['children'][$name] = $this->process(
+                    $form['children'][$name],
+                    $devices,
+                    $this->mobileOverrides->getFormShown($name)
+                );
             }
         }
 
         return $result;
     }
 
-    private function process(array $node, array $fields): array
+    private function process(array $node, array $devices, array $shown): array
     {
         if (empty($node['children'])) {
             return $node;
@@ -49,9 +56,17 @@ class UiFormMobileOverrides
             $config = $child['config'] ?? [];
             // The generator moves dataScope from config to the node
             $scope = $child['dataScope'] ?? $config['dataScope'] ?? $key;
+            $viewports = $this->isField($child)
+                ? array_keys(array_filter($devices, fn ($fields) => in_array($scope, $fields, true)))
+                : [];
 
-            if (!$this->isField($child) || !in_array($scope, $fields, true)) {
-                $children[$key] = $this->process($child, $fields);
+            if (!$viewports && $this->isField($child) && isset($shown[$scope])) {
+                $children[$key] = $this->showForDevices($child, $scope, $shown[$scope], array_key_last($children));
+                continue;
+            }
+
+            if (!$viewports) {
+                $children[$key] = $this->process($child, $devices, $shown);
                 continue;
             }
 
@@ -60,17 +75,49 @@ class UiFormMobileOverrides
                 && !filter_var($config['visible'], FILTER_VALIDATE_BOOLEAN)
                 && !isset($config['imports']['visible'])
                 && !isset($config['links']['visible']);
-            $cloneName = $key . self::SUFFIX;
-
-            if (!$mobileOnly) {
-                $child['config']['mobileOverride'] = $cloneName;
+            $clones = [];
+            foreach ($viewports as $viewport) {
+                $clones[$key . '__' . $viewport] = $this->createClone($child, $key, $scope, $viewport, $mobileOnly);
+            }
+            if ($mobileOnly) {
+                $first = array_key_first($clones);
+                $clones[$first]['config']['mobileBadge'] = true;
+                foreach ($clones as &$clone) {
+                    $clone['config']['mobileShowDevice'] = count($clones) > 1;
+                }
+                unset($clone);
+            } else {
+                $child['config']['mobileOverride'] = array_keys($clones);
             }
             $children[$key] = $child;
-            $children[$cloneName] = $this->createClone($child, $key, $scope, $mobileOnly);
+            $children += $clones;
         }
         $node['children'] = $children;
 
         return $node;
+    }
+
+    // Like a device-only copy, but the field itself: saved with the desktop values
+    private function showForDevices(array $field, string $scope, array $viewports, ?string $after): array
+    {
+        $labels = array_map(
+            fn ($viewport) => mb_strtolower($this->mobileOverrides->getDevices()[$viewport] ?? $viewport),
+            $viewports
+        );
+
+        $field['config']['visible'] = true;
+        $field['config']['disabled'] = false;
+        $field['config']['mobileOnly'] = true;
+        $field['config']['mobileBadge'] = true;
+        $field['config']['mobileShowDevice'] = true;
+        $field['config']['mobileViewport'] = $viewports;
+        $field['config']['mobileLabel'] = (string) __('on %1', implode(', ', $labels));
+        // Shown after the field before it, which can share its sortOrder
+        $field['config']['mobileAfter'] = $after;
+        // What the (first) device form changes for this field
+        $field['config'] = array_replace($field['config'], $this->adopted[$viewports[0]][$scope] ?? []);
+
+        return $field;
     }
 
     private function isField(array $node): bool
@@ -80,27 +127,32 @@ class UiFormMobileOverrides
             || ($node['config']['componentType'] ?? '') === 'field';
     }
 
-    private function createClone(array $field, string $name, string $scope, bool $mobileOnly): array
+    private function createClone(array $field, string $name, string $scope, string $viewport, bool $mobileOnly): array
     {
         $config = $field['config'];
         unset($config['value'], $config['breakpoints'], $config['mobileOverride'], $config['notice']);
 
         $config['default'] = null; // like Magento's mobile forms: nothing set, desktop applies
         $config['mobileOverrideOf'] = $name;
+        $config['mobileViewport'] = $viewport;
+        $config['mobileLabel'] = (string) __('on %1', mb_strtolower($this->mobileOverrides->getDevices()[$viewport] ?? $viewport));
         $config['mobileOnly'] = $mobileOnly;
         if ($mobileOnly) {
             $config['visible'] = true;
         } else {
             // A select without a caption would pick its first option
-            $config['placeholder'] = (string) __('Use desktop value');
+            $config['placeholder'] = (string) __('Use default value');
             if (($config['formElement'] ?? '') === 'select' || str_ends_with($config['component'] ?? '', '/select')) {
-                $config['caption'] = (string) __('Use desktop value');
+                $config['caption'] = (string) __('Use default value');
                 $config['captionValue'] = '';
             }
         }
 
-        $field['name'] = ($field['name'] ?? $name) . self::SUFFIX;
-        $field['dataScope'] = MobileOverrides::DATA_SCOPE . '.' . $scope;
+        // What the device form changes for this field
+        $config = array_replace($config, $this->adopted[$viewport][$scope] ?? []);
+
+        $field['name'] = ($field['name'] ?? $name) . '__' . $viewport;
+        $field['dataScope'] = MobileOverrides::DATA_SCOPE . '.' . $viewport . '.' . $scope;
         $field['config'] = $config;
 
         return $field;

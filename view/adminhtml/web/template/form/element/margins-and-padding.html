@@ -7,15 +7,15 @@
 -->
 <!-- ko foreach: spacingRows --><!-- ko with: field --><!-- ko with: $parent.group -->
 <div class="admin__field admin__field-medium"
-     data-bind="visible: $parent.visible, css: $parent.additionalClasses, attr: {'data-index': $parent.mobileOverrideOf || $parent.index, 'data-mobile-value': $parent.mobileOverrideOf ? 'true' : null}">
-    <div class="admin__field-label mls-mobile-label" data-bind="css: {'_mobile-row': $parent.mobileOverrideOf && !$parent.mobileOnly, '_mobile-only': $parent.mobileOnly}">
+     data-bind="visible: $parent.visible, css: $parent.additionalClasses, attr: {'data-index': $parent.mobileOverrideOf || $parent.index, 'data-mobile-value': $parent.mobileOverrideOf ? 'true' : null, 'data-viewport': $parent.mobileViewport ? [].concat($parent.mobileViewport).join(' ') : null}">
+    <div class="admin__field-label mls-mobile-label" data-bind="css: {'_mobile-row': $parent.mobileOverrideOf && !$parent.mobileOnly, '_mobile-only': $parent.mobileOnly, '_current-device': $parent.isCurrentDevice()}">
         <!-- ko if: $parent.mobileOverrideOf && !$parent.mobileOnly -->
-        <label><span class="mls-mobile-row-label" data-bind="i18n: 'on mobile'"></span></label>
+        <label><span class="mls-mobile-row-label" data-bind="text: $parent.mobileLabel"></span></label>
         <!-- /ko -->
         <!-- ko ifnot: $parent.mobileOverrideOf && !$parent.mobileOnly -->
-        <label><span data-bind="text: label"></span><span class="mls-spacing-unit">, px</span></label>
+        <label><span data-bind="text: label"></span><span class="mls-spacing-unit">, px</span><span class="mls-mobile-row-label" data-bind="visible: $parent.mobileShowDevice, text: ' ' + $parent.mobileLabel"></span></label>
         <!-- /ko -->
-        <!-- ko with: $parent.mobileOnly ? $parent : ($parent.mobileOverride && $parent.mobileClone()?.mobileGroupBadges?.[$data.type]) -->
+        <!-- ko with: $parent.mobileOnly ? ($parent.mobileBadge ? $parent : null) : ($parent.mobileOverride.length && $parent.mobileGroupBadges?.[$data.type]) -->
             <!-- ko template: 'Melios_PageBuilder/form/mobile-override/badge' --><!-- /ko -->
         <!-- /ko -->
     </div>
