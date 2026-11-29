@@ -17,10 +17,14 @@
 
     <select class="admin__control-select mls-visual-select-dropdown"
             data-bind="
-                options: options,
+                options: $data.default === null
+                    ? options().filter(function (option) { return option.value !== ''; })
+                    : options,
                 optionsText: 'title',
                 optionsValue: 'value',
-                optionsCaption: $data.default === null ? (caption() || ' ') : undefined,
+                optionsCaption: $data.default === null
+                    ? ((options().find(function (option) { return option.value === ''; }) || {}).title || caption() || ' ')
+                    : undefined,
                 value: value,
                 disable: disabled,
                 attr: {id: uid}"></select>
