@@ -61,7 +61,7 @@ define([
             breakpoints = contentType.config.appearances?.[data.appearance]?.breakpoints || {};
 
         return _.some(Config.getConfig('viewports'), (viewport, name) => name !== Config.getConfig('defaultViewport') &&
-            (breakpoints[name]?.form ||
+            (breakpoints[name]?.form || contentType.config.breakpoints?.[name]?.form ||
                 contentType.config.breakpoints?.[name]?.fields && !_.isEmpty(contentType.getViewportFields(name, data))));
     }
 
