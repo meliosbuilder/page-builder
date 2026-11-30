@@ -26,6 +26,7 @@
                     ? ((options().find(function (option) { return option.value === ''; }) || {}).title || caption() || ' ')
                     : undefined,
                 value: value,
+                valueAllowUnset: true,
                 disable: disabled,
                 attr: {id: uid}"></select>
 
