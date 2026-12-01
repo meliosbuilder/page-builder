@@ -2,8 +2,9 @@ define([
     'underscore',
     'ko',
     'mage/translate',
-    'Melios_PageBuilder/js/mobile-overrides/utils'
-], function (_, ko, $t, mobileOverrides) {
+    'Melios_PageBuilder/js/mobile-overrides/utils',
+    'Melios_PageBuilder/js/utils/scrub'
+], function (_, ko, $t, mobileOverrides, scrub) {
     'use strict';
 
     const SIDES = ['top', 'right', 'bottom', 'left'];
@@ -219,27 +220,15 @@ define([
                     }
                 };
 
-                // Horizontal drag from a handle: right increases, 1 per 2px (Shift: 10)
+                // Horizontal drag from a handle (false: no default action for the Knockout event binding)
                 const drag = (event, apply) => {
-                    const handle = event.currentTarget;
-                    const x = event.clientX;
-                    const move = e => apply(Math.round((e.clientX - x) / 2) * (e.shiftKey ? 10 : 1));
-                    // Captured pointer keeps sending events (and the release) outside the window
-                    const stop = () => {
-                        handle.removeEventListener('pointermove', move);
-                        handle.removeEventListener('lostpointercapture', stop);
-                        document.body.classList.remove('_mls-scrubbing');
-                    };
-
-                    handle.setPointerCapture(event.pointerId);
-                    handle.addEventListener('pointermove', move);
-                    handle.addEventListener('lostpointercapture', stop);
-                    document.body.classList.add('_mls-scrubbing');
+                    scrub(event.currentTarget, event, apply);
 
                     return false;
                 };
 
-                // All sides at once: the centre of the Each box
+                // All sides at once: the centre of the Each box. Zero (or empty) sides stay as they are,
+                // unless every side is zero.
                 const scrubAll = (data, event) => {
                     const start = values();
 
@@ -247,7 +236,10 @@ define([
                         return true;
                     }
 
-                    return drag(event, delta => set(start.map(v => nudge(v, delta))));
+                    const moving = start.map(v => !!parseFloat(v));
+                    const all = !moving.includes(true);
+
+                    return drag(event, delta => set(start.map((v, i) => all || moving[i] ? nudge(v, delta) : v)));
                 };
 
                 const grow = to => {
