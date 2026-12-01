@@ -4,6 +4,7 @@ define([
     'use strict';
 
     var menu = null,
+        overlay = null,
         opener = null,
         onClose = null;
 
@@ -26,8 +27,10 @@ define([
         }
 
         menu.remove();
+        overlay?.remove();
         opener?.setAttribute('aria-expanded', 'false');
         menu = null;
+        overlay = null;
         opener = null;
         onClose = null;
         $(document).add(window).off('.mlsTreeMenu');
@@ -38,6 +41,44 @@ define([
         var rect;
 
         close();
+
+        // Transparent layer between the page and the menu: a click outside only closes the menu and
+        // never reaches the tree or the stage beneath it (no accidental select, drag or link click).
+        overlay = $('<div class="mls-tree-menu-overlay">').on('mousedown', e => {
+            var layer = overlay;
+
+            e.preventDefault();
+            overlay = null;
+            close();
+
+            if (e.button !== 0) {
+                // Right/middle click: drop the layer now so the following contextmenu reaches the
+                // element under the cursor (a tree row reopens its own menu there).
+                layer.remove();
+
+                return;
+            }
+
+            // Keep the layer until the button is released so the click lands on it, not on the page.
+            // Mousemove with no buttons pressed is the fallback for a mouseup the window never saw.
+            function release(event) {
+                if (event.type === 'mousemove' && event.buttons) {
+                    return;
+                }
+
+                window.removeEventListener('mouseup', release, true);
+                window.removeEventListener('mousemove', release, true);
+                setTimeout(() => layer.remove());
+            }
+
+            window.addEventListener('mouseup', release, true);
+            window.addEventListener('mousemove', release, true);
+        }).on('click', e => e.stopPropagation())
+            // Scrolling is blocked while the menu is open (as macOS menus do), so it stays next to its element.
+            // The listener is on this element, not window/document/body, so it isn't passive and can cancel.
+            .on('wheel', e => e.preventDefault())
+            .appendTo('body');
+
         menu = $('<div class="mls-tree-menu" role="menu" tabindex="-1">').append(entries.map(entry => {
             if (entry === '-') {
                 return $('<div class="mls-tree-menu-separator" role="separator">');
@@ -78,11 +119,6 @@ define([
             e.stopPropagation();
         });
 
-        $(document).on('mousedown.mlsTreeMenu', e => {
-            if (!menu[0].contains(e.target) && !opener?.contains(e.target)) {
-                close();
-            }
-        });
         $(window).on('blur.mlsTreeMenu resize.mlsTreeMenu', close);
 
         (keyboard ? items().first() : menu).trigger('focus');
