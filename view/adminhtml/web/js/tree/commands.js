@@ -152,9 +152,11 @@ define([
         var addBefore = this.addAction(contentType, 'before'),
             addAfter = this.addAction(contentType),
             addInside = contentType.getChildren && this.addAction(contentType, 'inside'),
-            hidden = types.hidden(contentType, this.pageBuilder.viewport());
+            hidden = types.hidden(contentType, this.pageBuilder.viewport()),
+            own = contentType.preview.mlsMenuActions?.(this.pageBuilder) || [];
 
         return [
+            ...own.length ? [...own, '-'] : [],
             { id: 'copy', label: $t('Copy'), action: () => this.copy(contentType) },
             {
                 id: 'cut',

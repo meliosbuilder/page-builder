@@ -518,6 +518,13 @@ body.mls-tree-dragging {
         line-height: 18px;
         text-align: left;
 
+        // Items without an icon keep its space, so the labels line up
+        &::before {
+            content: '';
+            flex: none;
+            width: 16px;
+        }
+
         &:focus {
             outline: none;
             box-shadow: none;
