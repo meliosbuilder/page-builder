@@ -73,8 +73,8 @@ define([
         const unit = options.unit ?? '';
         const finish = options.finish || (() => {});
         const allowed = options.modes || MODES;
-        // Mode for the values, or the closest one this group has (no V/H: Each)
-        const fit = id => allowed.includes(id) ? id : 'sides';
+        // Mode for the values, or the most inputs this group has (radius, no V/H: Each; gap, no Each: V/H)
+        const fit = id => allowed.includes(id) ? id : allowed[allowed.length - 1];
         const eachInputs = options.corners ? MODE_INPUTS.corners : MODE_INPUTS.sides;
         const inputsOf = id => id === 'sides' ? eachInputs : MODE_INPUTS[id];
         const values = () => observables.map(o => clean(o()));
@@ -159,7 +159,7 @@ define([
             const parts = text.trim().split(/\s+/).map(clean);
             const start = INPUTS[key].sides[0];
 
-            if (mode() === 'axis' && parts.length === 2) {
+            if (mode() === 'axis' && parts.length === 2 && allowed.includes('sides')) {
                 const pair = key === 'vertical' ? [0, 2] : [3, 1];
                 const list = values();
 
