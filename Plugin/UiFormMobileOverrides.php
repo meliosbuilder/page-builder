@@ -9,7 +9,8 @@ use Melios\PageBuilder\Model\MobileOverrides;
 /**
  * Adds a copy of each device field per device that has it, editing "viewport_overrides.<viewport>.<field>".
  * A field hidden in the desktop form is device-only: its copies take its place.
- * A hidden field a device form shows (not a device field) is shown as that device's row, without a copy.
+ * A hidden field a device form shows (not a device field) is shown as that device's row, without a copy:
+ * on its own, or under the field its "mobileRowOf" names, opened by that field's badge.
  */
 class UiFormMobileOverrides
 {
@@ -92,6 +93,14 @@ class UiFormMobileOverrides
             $children[$key] = $child;
             $children += $clones;
         }
+
+        // Shown fields that are another field's device row: that field's badge opens them
+        foreach ($children as $key => $child) {
+            $of = $child['config']['mobileOverrideOf'] ?? null;
+            if (!empty($child['config']['mobileRowOf']) && $of && isset($children[$of])) {
+                $children[$of]['config']['mobileOverride'][] = $key;
+            }
+        }
         $node['children'] = $children;
 
         return $node;
@@ -112,8 +121,17 @@ class UiFormMobileOverrides
         $field['config']['mobileShowDevice'] = true;
         $field['config']['mobileViewport'] = $viewports;
         $field['config']['mobileLabel'] = (string) __('on %1', implode(', ', $labels));
-        // Shown after the field before it, which can share its sortOrder
-        $field['config']['mobileAfter'] = $after;
+        // "mobileRowOf": rendered as that field's device row, opened by its badge
+        $rowOf = $field['config']['mobileRowOf'] ?? null;
+        if ($rowOf) {
+            $field['config']['mobileOverrideOf'] = $rowOf;
+            $field['config']['mobileOnly'] = false;
+            $field['config']['mobileBadge'] = false;
+            $field['config']['mobileShowDevice'] = false;
+        } else {
+            // Shown after the field before it, which can share its sortOrder
+            $field['config']['mobileAfter'] = $after;
+        }
         // What the (first) device form changes for this field
         $field['config'] = array_replace($field['config'], $this->adopted[$viewports[0]][$scope] ?? []);
 
