@@ -3,15 +3,15 @@
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
     <!-- Unset image width/height duplicates  -->
     <type name="Magento\Framework\View\Layout\Generator\Structure">
-        <plugin name="melios_page_builder" type="Melios\PageBuilder\Plugin\UiLayoutGenerator" />
+        <plugin name="melios_page_builder" type="Melios\PageBuilder\Plugin\UiLayoutGenerator" sortOrder="10" />
         <!-- Compact border fields: width | style | color in one row, radius as range -->
-        <plugin name="melios_page_builder_compact_border" type="Melios\PageBuilder\Plugin\UiFormCompactBorder" />
+        <plugin name="melios_page_builder_compact_border" type="Melios\PageBuilder\Plugin\UiFormCompactBorder" sortOrder="20" />
         <!-- Small text visual selects: pills, dropdown in a narrow panel when more than 3 options -->
-        <plugin name="melios_page_builder_visual_select" type="Melios\PageBuilder\Plugin\UiFormVisualSelect" />
+        <plugin name="melios_page_builder_visual_select" type="Melios\PageBuilder\Plugin\UiFormVisualSelect" sortOrder="30" />
         <!-- Image uploaders: compact image picker -->
-        <plugin name="melios_page_builder_image_picker" type="Melios\PageBuilder\Plugin\UiFormImagePicker" />
-        <!-- Mobile values in the desktop form, see Melios\PageBuilder\Model\MobileOverrides -->
-        <plugin name="melios_page_builder_mobile_overrides" type="Melios\PageBuilder\Plugin\UiFormMobileOverrides" />
+        <plugin name="melios_page_builder_image_picker" type="Melios\PageBuilder\Plugin\UiFormImagePicker" sortOrder="40" />
+        <!-- Mobile values in the desktop form, see Melios\PageBuilder\Model\MobileOverrides. Last: copies fields the others already changed -->
+        <plugin name="melios_page_builder_mobile_overrides" type="Melios\PageBuilder\Plugin\UiFormMobileOverrides" sortOrder="50" />
     </type>
     <type name="Magento\PageBuilder\Model\Stage\Config">
         <plugin name="melios_page_builder_mobile_overrides" type="Melios\PageBuilder\Plugin\StageConfigMobileOverrides" />

@@ -18,7 +18,9 @@ class UiFormMobileOverrides
     private array $adopted = [];
 
     public function __construct(
-        private MobileOverrides $mobileOverrides
+        private MobileOverrides $mobileOverrides,
+        private UiFormVisualSelect $visualSelect,
+        private UiFormImagePicker $imagePicker
     ) {
     }
 
@@ -94,11 +96,20 @@ class UiFormMobileOverrides
             $children += $clones;
         }
 
-        // Shown fields that are another field's device row: that field's badge opens them
+        // Shown fields that are another field's device row: that field's badge opens them.
+        // Without that field in the same container nothing would open the row: it stays a row of its own.
         foreach ($children as $key => $child) {
             $of = $child['config']['mobileOverrideOf'] ?? null;
-            if (!empty($child['config']['mobileRowOf']) && $of && isset($children[$of])) {
+            if (empty($child['config']['mobileRowOf']) || !$of) {
+                continue;
+            }
+            if (isset($children[$of])) {
                 $children[$of]['config']['mobileOverride'][] = $key;
+            } else {
+                unset($children[$key]['config']['mobileOverrideOf']);
+                $children[$key]['config']['mobileOnly'] = true;
+                $children[$key]['config']['mobileBadge'] = true;
+                $children[$key]['config']['mobileShowDevice'] = true;
             }
         }
         $node['children'] = $children;
@@ -133,9 +144,24 @@ class UiFormMobileOverrides
             $field['config']['mobileAfter'] = $after;
         }
         // What the (first) device form changes for this field
-        $field['config'] = array_replace($field['config'], $this->adopted[$viewports[0]][$scope] ?? []);
+        $field['config'] = $this->adopt($field['config'], $viewports[0], $scope, (string) ($field['name'] ?? $scope));
 
         return $field;
+    }
+
+    /**
+     * Device form settings for the field. This plugin runs after the template ones (sortOrder in di.xml):
+     * a core template the device form brings is replaced again, like in the desktop form.
+     */
+    private function adopt(array $config, string $viewport, string $scope, string $key): array
+    {
+        $adopted = $this->adopted[$viewport][$scope] ?? [];
+        $config = array_replace($config, $adopted);
+        if (isset($adopted['template']) || isset($adopted['elementTmpl'])) {
+            $config = $this->visualSelect->processField($this->imagePicker->processField($config), $key);
+        }
+
+        return $config;
     }
 
     private function isField(array $node): bool
@@ -167,7 +193,7 @@ class UiFormMobileOverrides
         }
 
         // What the device form changes for this field
-        $config = array_replace($config, $this->adopted[$viewport][$scope] ?? []);
+        $config = $this->adopt($config, $viewport, $scope, $name);
 
         $field['name'] = ($field['name'] ?? $name) . '__' . $viewport;
         $field['dataScope'] = MobileOverrides::DATA_SCOPE . '.' . $viewport . '.' . $scope;

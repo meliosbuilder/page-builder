@@ -32,13 +32,25 @@ class UiFormImagePicker
     private function process(array $node): array
     {
         foreach ($node['children'] ?? [] as $key => $child) {
-            if (in_array($child['config']['template'] ?? '', self::CORE_TEMPLATES, true)) {
-                $child['config']['template'] = self::TEMPLATE;
+            if (isset($child['config'])) {
+                $child['config'] = $this->processField($child['config']);
             }
 
             $node['children'][$key] = $this->process($child);
         }
 
         return $node;
+    }
+
+    /**
+     * One field's config, also used by UiFormMobileOverrides on device copies that take a device form's template
+     */
+    public function processField(array $config): array
+    {
+        if (in_array($config['template'] ?? '', self::CORE_TEMPLATES, true)) {
+            $config['template'] = self::TEMPLATE;
+        }
+
+        return $config;
     }
 }
