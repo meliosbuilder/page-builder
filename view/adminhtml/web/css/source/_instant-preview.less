@@ -63,10 +63,6 @@ body.melios-instant-preview {
             margin-inline-start: auto;
         }
     }
-    .admin__control-wysiwig .buttons-set {
-        display: flex;
-        margin-bottom: 5px;
-    }
 
     .modals-wrapper:has(> .modals-overlay ~ ._show) .modals-overlay {
         display: block;
@@ -556,6 +552,58 @@ body.melios-instant-preview {
         }
         .rule-tree-wrapper ._has-datepicker + .ui-datepicker-trigger {
             margin-left: -1rem;
+        }
+
+        .admin__control-wysiwig .buttons-set {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+
+            > button.plugin {
+                .mls-btn-icon();
+                width: 28px;
+                height: 28px;
+                color: #41362f;
+                background: #fff;
+                border: 1px solid #d6d6d6;
+                border-radius: var(--mls-input-border-radius);
+                &:hover,
+                &:focus-visible {
+                    background: #f4f4f4;
+                }
+                &::before {
+                    width: 16px;
+                    height: 16px;
+                }
+                position: relative;
+                > span {
+                    position: absolute;
+                    top: ~"calc(100% + 4px)";
+                    left: 0;
+                    z-index: 10;
+                    padding: 2px 6px;
+                    font-size: 1.2rem;
+                    white-space: nowrap;
+                    color: #fff;
+                    background: #333;
+                    border-radius: 4px;
+                    pointer-events: none;
+                    opacity: 0;
+                    transition: opacity 120ms ease-out;
+                }
+                &:hover > span {
+                    opacity: 1;
+                }
+            }
+            > .action-add-widget::before {
+                .mls-image-picker-icon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>');
+            }
+            > .action-add-image::before {
+                .mls-image-picker-icon(@mls-image-picker-svg-image);
+            }
+            > .add-variable::before {
+                .mls-image-picker-icon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>');
+            }
         }
     }
 }
