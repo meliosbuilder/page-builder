@@ -124,9 +124,10 @@ define([
         }, { passive: true });
 
         window.addEventListener('beforeunload', e => {
-            // Confirm "back" if it's caused by swipe gesture and pagebuilder is opened
+            // Confirm "back"/"forward" if it's caused by swipe gesture and pagebuilder is opened
+            // (deltaX < 0 — back, deltaX > 0 — forward; scroll events reset it to undefined)
             if ($('.pagebuilder-stage-wrapper.stage-full-screen').length &&
-                lastDelta < 0 &&
+                lastDelta &&
                 (new Date() - lastScroll) < 2000 // assume it's an accidental swipe
             ) {
                 e.preventDefault();
