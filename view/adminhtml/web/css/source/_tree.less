@@ -488,6 +488,13 @@ body.mls-tree-dragging {
     }
 }
 
+.mls-tree-menu-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    touch-action: none;
+}
+
 .mls-tree-menu {
     position: fixed;
     z-index: 10000;
@@ -517,6 +524,13 @@ body.mls-tree-dragging {
         font-size: 13px;
         line-height: 18px;
         text-align: left;
+
+        // Items without an icon keep its space, so the labels line up
+        &::before {
+            content: '';
+            flex: none;
+            width: 16px;
+        }
 
         &:focus {
             outline: none;

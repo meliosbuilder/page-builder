@@ -5,8 +5,9 @@ define([
     'uiRegistry',
     'mageUtils',
     'Magento_PageBuilder/js/config',
-    'Magento_PageBuilder/js/events'
-], function ($, _, ko, registry, utils, Config, events) {
+    'Magento_PageBuilder/js/events',
+    'Melios_PageBuilder/js/mobile-overrides/utils'
+], function ($, _, ko, registry, utils, Config, events, mobileOverrides) {
     'use strict';
 
     var allowUpdateModalSource = true,
@@ -94,15 +95,29 @@ define([
                 return;
             }
 
-            // Only for undo/redo: while typing, a value equal to desktop must stay in the field
-            if (restoring) {
+            // The state is merged for the viewport, this form wants desktop and mobile values
+            if (mobileOverrides.enabled(contentType)) {
+                const KEY = mobileOverrides.KEY;
+
+                data = mobileOverrides.formData(contentType);
+
+                // Only for undo/redo: while typing, a device value equal to desktop must stay in the field
+                if (restoring) {
+                    _.each(mobileOverrides.devices(contentType), (fields, name) => fields.forEach(key => {
+                        data[`${KEY}.${name}.${key}`] = data[KEY][name]?.[key]
+                            ?? mobileOverrides.emptyLike(topSource.data[KEY]?.[name]?.[key]);
+                    }));
+                }
+                delete data[KEY];
+            } else if (restoring) {
+                // Only for undo/redo: while typing, a value equal to desktop must stay in the field
                 data = blankInheritedFields(data, contentType);
             }
 
             clearTimeout(allowUpdateModalSourceTimer);
             allowUpdateModalSourceTimer = setTimeout(() => allowUpdateModalSource = true, 100);
             _.each(data, (v, k) => {
-                if (!_.isEqual(topSource.data[k], v)) {
+                if (!_.isEqual(topSource.get(`data.${k}`), v)) {
                     var el = ko.dataFor(modal.find(`[name="${k}"]`).closest('[data-bind]')[0]);
 
                     allowUpdateModalSource = false;

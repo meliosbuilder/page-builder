@@ -1,0 +1,33 @@
+<!--
+    Margins and padding: one Magento field row per group (label + control), laid out like any other field.
+    The group's inputs: js/form/spacing-group.
+-->
+<!-- ko foreach: spacingRows --><!-- ko with: field --><!-- ko with: $parent.group -->
+<div class="admin__field admin__field-medium"
+     data-bind="visible: $parent.visible, css: $parent.additionalClasses, attr: {'data-index': $parent.mobileOverrideOf || $parent.index, 'data-mobile-value': $parent.mobileOverrideOf ? 'true' : null, 'data-viewport': $parent.mobileViewport ? [].concat($parent.mobileViewport).join(' ') : null}">
+    <div class="admin__field-label mls-mobile-label" data-bind="css: {'_mobile-row': $parent.mobileOverrideOf && !$parent.mobileOnly, '_mobile-only': $parent.mobileOnly, '_current-device': $parent.isCurrentDevice()}">
+        <!-- ko if: $parent.mobileOverrideOf && !$parent.mobileOnly -->
+        <label><span class="mls-mobile-row-label" data-bind="text: $parent.mobileLabel"></span></label>
+        <!-- /ko -->
+        <!-- ko ifnot: $parent.mobileOverrideOf && !$parent.mobileOnly -->
+        <label><span data-bind="text: label"></span><span class="mls-spacing-unit">, px</span><span class="mls-mobile-row-label" data-bind="visible: $parent.mobileShowDevice, text: ' ' + $parent.mobileLabel"></span></label>
+        <!-- /ko -->
+        <!-- ko with: $parent.mobileOnly ? ($parent.mobileBadge ? $parent : null) : ($parent.mobileOverride.length && $parent.mobileGroupBadges?.[$data.type]) -->
+            <!-- ko template: 'Melios_PageBuilder/form/mobile-override/badge' --><!-- /ko -->
+        <!-- /ko -->
+    </div>
+    <div class="admin__field-control mls-spacing" data-bind="css: {'_with-tooltip': $parent.tooltip}">
+        <!-- ko template: 'Melios_PageBuilder/form/element/spacing-group' --><!-- /ko -->
+
+        <!-- ko with: $parent -->
+            <!-- ko if: $parentContext.$data === spacingGroups[0] -->
+                <input type="text" hidden ko-value="value" attr="id: uid, name: inputName">
+                <render args="tooltipTpl" if="$data.tooltip && !($data.mobileOverrideOf && !$data.mobileOnly)"></render>
+            <!-- /ko -->
+            <!-- ko if: $parentContext.$data === spacingGroups[spacingGroups.length - 1] -->
+                <label class="admin__field-error" if="error" attr="for: uid" text="error"></label>
+            <!-- /ko -->
+        <!-- /ko -->
+    </div>
+</div>
+<!-- /ko --><!-- /ko --><!-- /ko -->
