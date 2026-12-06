@@ -217,30 +217,9 @@ body .pagebuilder-stage-wrapper.stage-full-screen {
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: var(--mls-tree-flyout-padding);
-    // Fades where rows scroll out. At the bottom always: at the end only the tree's bottom padding is under it.
-    // At the top once scrolled, where scroll-driven animations are supported.
-    mask-image: ~"linear-gradient(to bottom, transparent, #000 var(--mls-fade-top), #000 calc(100% - 24px), transparent)";
 
     .mls-panel-open & {
         display: block;
-    }
-
-    @supports (animation-timeline: scroll()) {
-        animation: mls-fade-top linear both;
-        animation-timeline: scroll(self);
-        animation-range: 0 24px;
-    }
-}
-
-@property --mls-fade-top {
-    syntax: '<length>';
-    inherits: false;
-    initial-value: 0px;
-}
-
-@keyframes mls-fade-top {
-    to {
-        --mls-fade-top: 24px;
     }
 }
 
