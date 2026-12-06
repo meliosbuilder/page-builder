@@ -49,6 +49,47 @@
     z-index: 1001;
 }
 
+// Entering and leaving full screen: Magento slides its panel and top bar by their own sizes (150px, 41px).
+// Slide ours by theirs.
+body .pagebuilder-wysiwyg-snapshot .pagebuilder-panel-wrapper {
+    animation-name: mls-slide-in-left;
+
+    &.transition-out {
+        animation-name: mls-slide-out-left;
+    }
+}
+body .pagebuilder-wysiwyg-snapshot .pagebuilder-header {
+    animation-name: mls-slide-in-top;
+
+    &.transition-out {
+        animation-name: mls-slide-out-top;
+    }
+}
+
+@keyframes mls-slide-in-top {
+    from {
+        transform: translateY(-100%);
+    }
+}
+
+@keyframes mls-slide-out-top {
+    to {
+        transform: translateY(-100%);
+    }
+}
+
+@keyframes mls-slide-in-left {
+    from {
+        transform: translateX(-100%);
+    }
+}
+
+@keyframes mls-slide-out-left {
+    to {
+        transform: translateX(-100%);
+    }
+}
+
 // Move element options a bit higher so it doesn't overlap the content.
 // Critical for "text" element.
 .pagebuilder-options {
