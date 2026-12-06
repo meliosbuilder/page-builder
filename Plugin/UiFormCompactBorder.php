@@ -23,34 +23,16 @@ class UiFormCompactBorder
             }
 
             $fields = $result['components'][$name]['children'][$name]['children']['advanced']['children'] ?? [];
-            if (!isset($fields['border'], $fields['border_width'], $fields['border_color'])) {
+            if (!$fields) {
                 continue;
             }
 
-            $group = [];
             $keys = ['border_width', 'border', 'border_color'];
-            $sortOrder = min(array_map(fn ($key) => (int) ($fields[$key]['config']['sortOrder'] ?? 0), $keys));
-            foreach ($keys as $i => $key) {
-                $group[$key] = $fields[$key];
-                $group[$key]['config']['sortOrder'] = $sortOrder + $i;
-                unset($fields[$key]);
+            if ($this->canGroup($fields, $keys)) {
+                $fields = $this->group($fields, $keys);
             }
-            $group['border_width']['config']['placeholder'] = '';
-            $group['border_color']['config']['additionalClasses'] = ['mls-color-swatch' => true];
 
-            $fields['border_group'] = [
-                'type' => 'container',
-                'name' => 'border_group',
-                'children' => $group,
-                'config' => [
-                    'component' => 'Magento_Ui/js/form/components/group',
-                    'label' => (string) __('Border'),
-                    'sortOrder' => $sortOrder,
-                    'breakLine' => false,
-                ],
-            ];
-
-            if (isset($fields['border_radius'])) {
+            if (isset($fields['border_radius']) && !$this->isCustom($fields['border_radius'])) {
                 $config = $fields['border_radius']['config'];
                 $config['unit'] = $config['addafter'] ?? 'px';
                 unset($config['addafter']);
@@ -70,5 +52,60 @@ class UiFormCompactBorder
         }
 
         return $result;
+    }
+
+    /**
+     * All three fields present, visible and stock: a form that hides one or gives
+     * one its own component (e.g. Pro's per-side "sides" input) keeps its layout.
+     */
+    private function canGroup(array $fields, array $keys): bool
+    {
+        foreach ($keys as $key) {
+            if (!isset($fields[$key])
+                || !filter_var($fields[$key]['config']['visible'] ?? true, FILTER_VALIDATE_BOOLEAN)
+                || $this->isCustom($fields[$key])
+            ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The form set its own JS component on the field (stock fields use Magento_Ui ones)
+     */
+    private function isCustom(array $field): bool
+    {
+        $component = $field['config']['component'] ?? '';
+
+        return $component !== '' && !str_starts_with($component, 'Magento_Ui/');
+    }
+
+    private function group(array $fields, array $keys): array
+    {
+        $group = [];
+        $sortOrder = min(array_map(fn ($key) => (int) ($fields[$key]['config']['sortOrder'] ?? 0), $keys));
+        foreach ($keys as $i => $key) {
+            $group[$key] = $fields[$key];
+            $group[$key]['config']['sortOrder'] = $sortOrder + $i;
+            unset($fields[$key]);
+        }
+        $group['border_width']['config']['placeholder'] = '';
+        $group['border_color']['config']['additionalClasses'] = ['mls-color-swatch' => true];
+
+        $fields['border_group'] = [
+            'type' => 'container',
+            'name' => 'border_group',
+            'children' => $group,
+            'config' => [
+                'component' => 'Magento_Ui/js/form/components/group',
+                'label' => (string) __('Border'),
+                'sortOrder' => $sortOrder,
+                'breakLine' => false,
+            ],
+        ];
+
+        return $fields;
     }
 }
