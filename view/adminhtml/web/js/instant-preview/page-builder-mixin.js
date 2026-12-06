@@ -95,7 +95,7 @@ define([
         }
 
         // Magento's mobile form: reopen it at the same scroll position
-        var scroller = popup.find('.modal-inner-wrap')[0],
+        var scroller = popup.find('.modal-content')[0], // the form's scrolling part (_instant-preview.less)
             scrollTop = scroller?.scrollTop,
             until = Date.now() + 2000;
 
@@ -103,7 +103,7 @@ define([
 
         // The form renders async and grows: wait until it's tall enough
         (function restore() {
-            var el = popup.find('.modal-inner-wrap')[0];
+            var el = popup.find('.modal-content')[0];
 
             if (!scrollTop || !el) {
                 return;

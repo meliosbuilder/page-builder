@@ -1,14 +1,25 @@
 :root {
     --mls-slideout-width: 350px;
     --mls-form-font-size: 1.3rem;
+    --mls-form-padding: 0 10px;
     --mls-label-width: ~"min(120px, 30%)";
     --mls-label-gap: 12px;
     --mls-input-border-radius: 6px;
 }
 
+[data-mls-size="xs"] {
+    --mls-form-font-size: 1.2rem;
+    --mls-form-padding: 0 8px;
+}
+
 .pagebuilder_modal_form_pagebuilder_modal_form_modal {
     &.modal-slide {
         position: fixed; // override ui-resizable style
+    }
+    // Magento's form spinner is fixed over the whole page: keep it over the form
+    .admin__form-loading-mask {
+        position: absolute;
+        z-index: 399;
     }
     body:not(.melios-instant-preview) & {
         .melios-toolbar {
@@ -75,11 +86,24 @@ body.melios-instant-preview {
             display: none;
         }
 
+        // Only the content scrolls: the header stays put, overscroll too
         .modal-inner-wrap {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
             box-shadow: none;
-            scrollbar-width: thin;
             border-radius: 0;
             border-left: 1px solid #cacaca;
+        }
+        .modal-header {
+            flex: none;
+        }
+        .modal-content {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
         }
         .modal-header {
             position: sticky;
@@ -92,7 +116,10 @@ body.melios-instant-preview {
                 padding: 0 2px;
                 margin: 0;
                 border: 0;
-                height: 50px;
+                height: 46px;
+            }
+            button {
+                font-size: 15px;
             }
             > *:not(.melios-toolbar, .modal-title) {
                 position: absolute;
@@ -106,19 +133,20 @@ body.melios-instant-preview {
         }
         .modal-title {
             position: absolute;
-            left: 52px;
+            left: 35px;
             top: 0px;
             height: 100%;
             display: flex;
             align-items: center;
             padding: 0;
             margin: 0;
-            max-width: 42%;
-            font-size: 16px;
+            max-width: 50%;
+            font-size: 15px;
             font-weight: 600;
+            line-height: 1;
         }
         .modal-content {
-            padding: 0 10px;
+            padding: var(--mls-form-padding);
         }
 
         .melios-toolbar {
@@ -133,17 +161,18 @@ body.melios-instant-preview {
                 display: flex;
                 align-items: center;
                 gap: 5px;
-                padding-left: 10px;
-                padding-right: 10px;
+                padding-inline: 8px;
             }
             .expand {
                 margin: 0 auto 0 0;
-                padding-left: 14px;
-                padding-right: 14px;
+                svg {
+                    width: 18px;
+                    height: 18px;
+                }
             }
             .close {
                 justify-content: flex-start;
-                margin: 0 7px 0 0;
+                margin: 0;
             }
         }
         &:has(.CodeMirror-fullscreen) {
@@ -220,6 +249,18 @@ body.melios-instant-preview {
         .admin__control-text, .admin__control-select, .admin__control-multiselect, .admin__control-file-label:before, .admin__control-textarea, .selectmenu, .ui-datepicker .ui-datepicker-title select {
             padding-left: .7rem;
         }
+        // One height for single-line controls. Magento sizes them by font size × line height + padding,
+        // tuned for its 1.4rem font: with the form's smaller one each kind comes out different
+        // (selects ignore line-height, the addon is as tall as its suffix).
+        input.admin__control-text,
+        .admin__control-select,
+        .admin__control-addon {
+            box-sizing: border-box;
+            height: 3.2rem;
+        }
+        .admin__control-addon > .admin__control-text {
+            height: 100%;
+        }
         .admin__control-addon [class*='admin__control-'][class] ~ [class*='admin__addon-']:last-child {
             padding-left: .7rem;
             padding-right: .7rem;
@@ -230,8 +271,9 @@ body.melios-instant-preview {
         .admin__fieldset > .admin__field {
             margin-bottom: 1.8rem;
         }
-        .fieldset-wrapper .admin__collapsible-title {
-            font-size: 1.5rem;
+        .fieldset-wrapper .admin__collapsible-title,
+        .admin__fieldset-visual-select-large .title {
+            font-size: 1.4rem;
             padding: 1.4rem 2.8rem 1.4rem 0;
             &::before {
                 top: 16px;
@@ -258,6 +300,13 @@ body.melios-instant-preview {
         .admin__control-fields > .admin__field:first-child > .admin__field-label {
             width: ~"calc(var(--mls-label-width) - var(--mls-label-gap))" !important;
             margin-left: 0;
+        }
+
+        .admin__control-select,
+        .ui-datepicker .ui-datepicker-title select {
+            background-size: auto, 2.2rem 100%, 1px 100%;
+            background-position: calc(100% - 7.5px) -35px, 100%, calc(100% - 2.2rem) 0;
+            padding-right: 2.4rem;
         }
 
         // &:where([data-mls-size="sm"],[data-mls-size="md"]) {

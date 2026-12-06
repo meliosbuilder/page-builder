@@ -2,6 +2,15 @@
 // CSS only, so the values are kept as is. (:has can't be nested, hence the _empty class)
 @mls-no-bg-image: ~':has([data-index="background_image"] .mls-image-picker._empty):has([data-index="mobile_image"] .mls-image-picker._empty)';
 
+:root {
+    --mls-spacing-grip-width: 24px;
+    --mls-spacing-item-padding: 2px 6px;
+}
+[data-mls-size="xs"] {
+    --mls-spacing-grip-width: 16px;
+    --mls-spacing-item-padding: 2px 5px;
+}
+
 [data-index="background"]@{mls-no-bg-image} :is(
     [data-index="mobile_image"],
     [data-index="loading_mode"],
@@ -198,8 +207,9 @@
         width: auto;
         > button {
             border-radius: ~"calc(max(0px, var(--mls-input-border-radius) - 4px))";
-            padding: 2px 6px;
+            padding: var(--mls-spacing-item-padding);
             font-size: 12px;
+            font-weight: 500;
         }
     }
 
@@ -229,7 +239,7 @@
                 border-color: #007bdb;
             }
             .mls-spacing-grip {
-                width: 24px;
+                width: var(--mls-spacing-grip-width);
             }
             input.mls-spacing-input {
                 padding-right: 2px !important;

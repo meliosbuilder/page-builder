@@ -1,0 +1,150 @@
+// Docked form: on narrow screens, with the side panel open, the edit form opens as a card in the panel's
+// bottom part (under the layers tree) instead of sliding in from the right. The panel is as wide as the form
+// and its gutters, so opening, switching and closing forms never resizes the stage.
+@mls-dock-max-width: 1599px;
+@mls-dock-max-width: 1439px;
+@mls-form-modal: ~'.pagebuilder_modal_form_pagebuilder_modal_form_modal';
+@mls-dock-top: ~"clamp(120px, var(--mls-dock-top), calc(100vh - 160px))";
+@mls-dock-gutter: 5px;
+@mls-dock-gap: 14px; // between the tree and the form: the resize handle
+
+:root {
+    --mls-dock-top: 38vh; // form top edge, set by dragging its handle (modal-mixin.js)
+    --mls-dock-slideout-width: 300px; // the docked form's width, whatever width the slide-out was resized to
+}
+
+.mls-dock-handle {
+    display: none;
+}
+
+@media (max-width: @mls-dock-max-width) {
+    body.melios-instant-preview {
+        // Over the slide-out width modal-mixin.js sets on :root (body inherits from it)
+        --mls-slideout-width: var(--mls-dock-slideout-width);
+        --mls-dock: 1; // read by modal-mixin.js: the breakpoint lives here only
+        .pagebuilder-stage-wrapper.stage-full-screen .pagebuilder-panel-wrapper .pagebuilder-panel .pagebuilder-panel-menu-sections {
+            padding-bottom: 20px;
+        }
+
+        // Panel as wide as the form, whether a form is open or not
+        .pagebuilder-stage-wrapper.stage-full-screen.mls-panel-open {
+            --mls-tree-flyout-width: ~"calc(var(--mls-slideout-width) + @{mls-dock-gutter} * 2)";
+        }
+
+        // The form belongs to the panel: closing the panel hides it too. It stays open, its element selected,
+        // and shows again with the panel (opening a form opens the panel, modal-mixin.js).
+        &:has(.pagebuilder-stage-wrapper.stage-full-screen:not(.mls-panel-open)) {
+            &:has(> .modals-wrapper @{mls-form-modal}._show) .pagebuilder-stage-wrapper.stage-full-screen {
+                right: 0;
+                transition: none;
+            }
+            @{mls-form-modal},
+            @{mls-form-modal} * {
+                visibility: hidden !important;
+                pointer-events: none !important;
+            }
+        }
+
+        &:has(.pagebuilder-stage-wrapper.stage-full-screen.mls-panel-open) {
+            // The stage doesn't make room for the form
+            &:has(> .modals-wrapper @{mls-form-modal}._show) .pagebuilder-stage-wrapper.stage-full-screen {
+                right: 0;
+                transition: none;
+            }
+
+            // The tree ends where the form starts, so the selected row is scrolled into the visible part
+            &:has(> .modals-wrapper @{mls-form-modal}._show) .mls-panel {
+                box-sizing: border-box;
+                padding-bottom: ~"calc(100vh - @{mls-dock-top} + @{mls-dock-gap})";
+            }
+
+            @{mls-form-modal} {
+                top: @mls-dock-top;
+                right: auto;
+                bottom: @mls-dock-gutter;
+                left: @mls-dock-gutter;
+                width: var(--mls-slideout-width);
+                min-width: 0;
+
+                > .ui-resizable-handle {
+                    display: none !important; // the panel sets the width
+                }
+
+                // Closed, it stays over the tree, transparent. Magento shows some of its parts
+                // (collapsible contents) with their own visibility: hide every part, so none takes the clicks.
+                &:not(._show),
+                &:not(._show) * {
+                    visibility: hidden !important;
+                    pointer-events: none !important;
+                }
+
+                .modal-inner-wrap {
+                    position: relative; // Magento's loading mask fits the card, clipped to its corners
+                    border: 0;
+                    border-radius: 12px;
+                    transform: translateY(24px);
+                    transition: transform .22s cubic-bezier(.2, .8, .2, 1);
+                }
+                &._show .modal-inner-wrap {
+                    transform: none;
+                }
+                &._dragging .modal-inner-wrap {
+                    transition: none;
+                }
+                .modal-header {
+                    border-radius: 12px 12px 0 0;
+                }
+
+                .mls-dock-handle {
+                    display: block;
+                    position: absolute;
+                    top: -@mls-dock-gap;
+                    left: 0;
+                    right: 0;
+                    z-index: 1000;
+                    height: @mls-dock-gap;
+                    cursor: row-resize;
+                    touch-action: none;
+
+                    &::before {
+                        content: '';
+                        position: absolute;
+                        top: 5px;
+                        left: 50%;
+                        width: 32px;
+                        height: 4px;
+                        margin-left: -16px;
+                        border-radius: 2px;
+                        background: ~"color-mix(in srgb, var(--mls-tree-panel-color) 35%, transparent)";
+                        transition: background-color .15s ease-out, width .15s ease-out, margin .15s ease-out;
+                    }
+                    &:hover::before,
+                    &:focus-visible::before {
+                        width: 48px;
+                        margin-left: -24px;
+                        background: var(--mls-tree-panel-accent);
+                    }
+                    &:focus-visible {
+                        outline: none;
+                    }
+                }
+                // A full screen editor (HTML code, WYSIWYG) covers the window: no split to resize
+                &:has(.CodeMirror-fullscreen, .tox-fullscreen) .mls-dock-handle {
+                    display: none;
+                }
+                &._dragging .mls-dock-handle::before {
+                    width: 48px;
+                    margin-left: -24px;
+                    background: var(--mls-tree-panel-accent);
+                }
+            }
+        }
+    }
+}
+
+@media (max-width: @mls-dock-max-width) and (prefers-reduced-motion: reduce) {
+    body.melios-instant-preview @{mls-form-modal} .modal-inner-wrap {
+        transform: none;
+        transition: none;
+    }
+}

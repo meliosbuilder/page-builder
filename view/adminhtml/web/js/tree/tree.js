@@ -824,6 +824,9 @@ define([
         var parent = contentType.parentContentType;
 
         this.selected = contentType.id;
+        // Picked on the stage, not in the tree (a clicked row has the focus): center it, now and when
+        // the panel resizes (the docked form opens)
+        this.centerSelected = !this.el?.[0].contains(document.activeElement);
 
         while (parent) {
             this.collapsed.delete(parent.id);
@@ -835,10 +838,10 @@ define([
     };
 
     Tree.prototype.scrollToSelected = function () {
-        this.scrollToRow(this.el?.children('.mls-selected')[0]);
+        this.scrollToRow(this.el?.children('.mls-selected')[0], this.centerSelected);
     };
 
-    Tree.prototype.scrollToRow = function (row) {
+    Tree.prototype.scrollToRow = function (row, center) {
         var rect, visible;
 
         if (!row || this.panel.tab !== 'layers') {
@@ -848,11 +851,47 @@ define([
         rect = row.getBoundingClientRect();
         visible = this.panel.visibleRect();
 
-        if (rect.top < visible.top) {
+        if (rect.top >= visible.top && rect.bottom <= visible.bottom) {
+            return;
+        }
+
+        if (center) {
+            this.animateScroll(this.panel.body[0].scrollTop + (rect.top + rect.bottom) / 2 - (visible.top + visible.bottom) / 2);
+        } else if (rect.top < visible.top) {
             this.panel.body[0].scrollTop -= visible.top - rect.top;
         } else if (rect.bottom > visible.bottom) {
             this.panel.body[0].scrollTop += rect.bottom - visible.bottom;
         }
+    };
+
+    /**
+     * Animated, so the eye follows the row from where it was. Not the browser's smooth scroll: something
+     * stops that one here. A call meanwhile retargets it.
+     */
+    Tree.prototype.animateScroll = function (top) {
+        var body = this.panel.body[0],
+            from = body.scrollTop,
+            start = performance.now(),
+            step;
+
+        top = Math.max(0, Math.min(top, body.scrollHeight - body.clientHeight));
+        cancelAnimationFrame(this.scrollFrame);
+
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(top - from) < 1) {
+            body.scrollTop = top;
+            return;
+        }
+
+        step = (now) => {
+            var t = Math.min(1, (now - start) / 250);
+
+            body.scrollTop = from + (top - from) * (1 - Math.pow(1 - t, 3)); // ease-out
+
+            if (t < 1) {
+                this.scrollFrame = requestAnimationFrame(step);
+            }
+        };
+        this.scrollFrame = requestAnimationFrame(step);
     };
 
     return Tree;

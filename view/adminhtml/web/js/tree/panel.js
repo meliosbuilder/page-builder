@@ -37,10 +37,15 @@ define([
 
         elements = $('<div class="mls-panel-elements">').append(el.contents());
         this.body = $('<div class="mls-panel-body">').append(elements);
-        this.rail = $('<div class="mls-panel-rail" role="tablist" aria-orientation="vertical">')
+        this.rail = $('<div class="mls-panel-rail" role="tablist">')
             .append(TABS.map(tab => $('<button type="button" role="tab">')
                 .attr({ 'data-tab': tab, title: titles[tab], 'aria-label': titles[tab] })));
-        this.el = el.addClass('mls-panel').append(this.rail, this.body);
+        // Both searches next to the tab buttons, Magento's for the elements and the tree's for the layers
+        this.head = $('<div class="mls-panel-head">').append(
+            this.rail,
+            elements.children('.search-content-types').first().addClass('mls-elements-search')
+        );
+        this.el = el.addClass('mls-panel').append(this.head, this.body);
 
         this.rail.on('click', 'button', e => {
             var tab = e.currentTarget.dataset.tab;
@@ -50,7 +55,11 @@ define([
         elements.on('click', '.pagebuilder-draggable-content-type', e => this.addElement(e.currentTarget));
 
         this.tree.mount(this.body);
+        this.head.append(this.tree.search);
         this.drag = new Drag(this);
+
+        // The docked form shortens the panel (_dock.less): keep the selected row in sight
+        new ResizeObserver(() => this.tree.scrollToSelected()).observe(this.body[0]);
         this.restoreTab();
     };
 
@@ -85,7 +94,7 @@ define([
         return {
             left: rect.left,
             right: rect.right,
-            top: rect.top + this.tree.search[0].offsetHeight,
+            top: rect.top,
             bottom: rect.bottom,
         };
     };
