@@ -1,3 +1,8 @@
+// First shown field of a fieldset: the first one, or the one after a hidden first one (appearance select)
+@mls-first-field: ~':is(:first-child, [style*="display: none"]:first-child + *)';
+// Untitled fieldset that shows
+@mls-untitled-shown: ~'.fieldset-wrapper:not([style*="display: none"]):not(:has(> .fieldset-wrapper-title))';
+
 :root {
     --mls-slideout-width: 350px;
     --mls-form-font-size: 1.3rem;
@@ -9,7 +14,7 @@
 
 [data-mls-size="xs"] {
     --mls-form-font-size: 1.2rem;
-    --mls-form-padding: 0 8px;
+    --mls-form-padding: 0 9px;
 }
 
 .pagebuilder_modal_form_pagebuilder_modal_form_modal {
@@ -182,49 +187,43 @@ body.melios-instant-preview {
             }
         }
 
-        // Top of the form; a title has its own padding. The first fieldset may be hidden (single appearance).
-        .entry-edit.form-inline {
-            padding-top: 1rem;
+        // Spacing is on fields and titles only: fieldsets have none, so one whose fields are all hidden
+        // (e.g. the appearance select of a single appearance) takes no room
+        .fieldset-wrapper,
+        .admin__fieldset-wrapper-content,
+        .admin__fieldset {
+            margin: 0;
+            padding: 0;
+            border: 0;
         }
-        .entry-edit.form-inline > .fieldset-wrapper:first-child:has(> .fieldset-wrapper-title),
-        .entry-edit.form-inline > .fieldset-wrapper[style*="display: none"]:first-child + .fieldset-wrapper:has(> .fieldset-wrapper-title) {
-            margin-top: -1rem;
-        }
-
-        // Divider above every titled fieldset except the first visible one
-        .fieldset-wrapper {
-            border-bottom: 0;
-        }
-        .fieldset-wrapper:not([style*="display: none"]) ~ .fieldset-wrapper:has(> .fieldset-wrapper-title) {
-            border-top: 1px solid @color-gray80;
-        }
-
         .fieldset-wrapper-title {
             padding: 0;
         }
-        // Fieldset spacing. Untitled fieldsets (content is the first child) have no padding,
-        // so consecutive ones are one field gap apart; titled ones keep 2rem above the next divider.
-        .admin__fieldset-wrapper-content .admin__fieldset {
-            padding-top: 0;
-            padding-bottom: 0;
-        }
-        .fieldset-wrapper-title + .admin__fieldset-wrapper-content .admin__fieldset {
-            padding-top: 0.5rem;
-            padding-bottom: 1rem;
-        }
-        // Untitled after titled
-        .fieldset-wrapper:has(> .fieldset-wrapper-title) + .fieldset-wrapper > .admin__fieldset-wrapper-content:first-child > .admin__fieldset {
-            padding-top: 1rem;
-        }
-        // Untitled before titled
-        .fieldset-wrapper:has(> .admin__fieldset-wrapper-content:first-child):has(+ .fieldset-wrapper > .fieldset-wrapper-title) > .admin__fieldset-wrapper-content > .admin__fieldset {
-            padding-bottom: 1rem;
-        }
-        .admin__page-nav-item-messages {
-            display: none;
+        // Magento's margin-top between fields collapses into it
+        .admin__fieldset > .admin__field {
+            margin-bottom: 1.8rem;
         }
         .admin__field[style*="display: none"] + .admin__field {
             margin-top: 0;
+        }
+        // Untitled fieldset: its first shown field keeps off the form's top or the divider above it.
+        // Not after another untitled one: they read as one.
+        .fieldset-wrapper:not(:has(> .fieldset-wrapper-title)):not(@{mls-untitled-shown} + *) > .admin__fieldset-wrapper-content > .admin__fieldset > .admin__field@{mls-first-field} {
+            margin-top: 1rem;
+        }
+        .fieldset-wrapper-title + .admin__fieldset-wrapper-content > .admin__fieldset > .admin__field@{mls-first-field} {
+            margin-top: .5rem;
+        }
+
+        // Dividers: under every titled fieldset but the last shown one, and under a fieldset with fields
+        // shown right before a titled one
+        .fieldset-wrapper:has(> .fieldset-wrapper-title):has(~ .fieldset-wrapper:not([style*="display: none"])),
+        .fieldset-wrapper:has(.admin__field:not([style*="display: none"])):has(+ .fieldset-wrapper > .fieldset-wrapper-title) {
+            border-bottom: 1px solid @color-gray80;
+        }
+
+        .admin__page-nav-item-messages {
+            display: none;
         }
 
         .admin__field:not(.admin__field-option) > .admin__field-label {
@@ -267,9 +266,6 @@ body.melios-instant-preview {
         }
         .admin__field:not(.admin__field-option) > .admin__field-label span {
             line-height: 1.3;
-        }
-        .admin__fieldset > .admin__field {
-            margin-bottom: 1.8rem;
         }
         .fieldset-wrapper .admin__collapsible-title,
         .admin__fieldset-visual-select-large .title {
