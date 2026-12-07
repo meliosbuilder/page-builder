@@ -554,12 +554,6 @@ body.melios-instant-preview {
         }
         .sp-replacer {
             margin: 0;
-            .sp-preview {
-                .theme-m137 & {
-                    width: 3.2rem;
-                    height: 3.2rem;
-                }
-            }
         }
         .colorpicker-input {
             width: ~"calc(100% - 42px) !important";
@@ -669,6 +663,13 @@ body.melios-instant-preview {
         // Code mirror
         &[data-mls-size="xs"] .CodeMirror:not(.CodeMirror-fullscreen) {
             font-size: 13px;
+        }
+    }
+
+    &.theme-m137 {
+        .sp-preview {
+            width: 3.0rem;
+            height: 3.0rem;
         }
     }
 }
