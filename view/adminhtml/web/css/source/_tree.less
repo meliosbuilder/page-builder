@@ -72,6 +72,9 @@ body .pagebuilder-stage-wrapper.stage-full-screen {
     // Closed: the tab buttons stay in the top bar, the stage takes the full width
     &:not(.mls-panel-open) {
         --mls-tree-panel-width: 0px;
+        // Magento's translateZ(0) makes this scrolling wrapper the box of fixed children:
+        // the fixed panel below would scroll away with the stage. The wrapper fills the viewport anyway.
+        transform: none;
 
         .pagebuilder-panel-wrapper {
             position: fixed;
