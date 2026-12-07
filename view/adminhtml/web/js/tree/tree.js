@@ -13,10 +13,13 @@ define([
 ], function ($, ko, $t, events, add, openEdit, types, Commands, menu, scrollIntoStage, canUseHotkeys) {
     'use strict';
 
-    // Distance from the line between two rows where the pointer shows the inserter
+    // Distance from the line between two rows where the pointer shows the inserter. The zone takes in the
+    // edges of the rows, which are not highlighted there: a click selects a row only where it is highlighted.
     const INSERT_GAP = 4;
-    // Pause on that line before the inserter appears, passing over it shows nothing
+    // Rest on that line before the inserter appears: a move restarts the wait, so passing over it shows nothing
     const INSERT_DELAY = 150;
+    // A move shorter than this, a hand resting on the mouse, doesn't restart the wait
+    const INSERT_JITTER = 3;
     // Pause on a stage element before its row is highlighted, passing over it shows nothing
     const STAGE_HOVER_DELAY = 150;
 
@@ -498,15 +501,17 @@ define([
     };
 
     Tree.prototype.onMouseMove = function (e) {
-        var wasVisible = this.inserterVisible();
+        var wasVisible = this.inserterVisible(),
+            gap = this.query || e.buttons ? null : this.gapAt(e.clientY);
 
         if (e.target !== this.inserter) {
-            this.showInserter(this.query || e.buttons ? null : this.gapAt(e.clientY));
+            this.showInserter(gap, e);
         }
 
-        if (this.inserterVisible()) {
+        // No row is highlighted in the inserter's zone, so the inserter never takes a highlighted row's click
+        if (gap || this.inserterVisible()) {
             this.hover(null);
-        } else if (wasVisible) {
+        } else if (wasVisible || e.target.closest('.mls-tree-row')) {
             this.hover(e.target.closest('.mls-tree-row')?.dataset.id);
         }
     };
@@ -561,11 +566,13 @@ define([
         return edge === 'top' ? row.offsetTop - gap / 2 : row.offsetTop + row.offsetHeight + gap / 2;
     };
 
-    Tree.prototype.showInserter = function (gap) {
+    Tree.prototype.showInserter = function (gap, pointer) {
         var key = gap?.contentType && `${gap.contentType.id}:${gap.where}`,
             action;
 
         if (key !== this.insertAt?.key) {
+            clearTimeout(this.insertTimer);
+            this.insertTimer = null;
             action = key && this.commands.addAction(gap.contentType, gap.where);
             this.insertAt = action ? { key, action: action.action } : null;
 
@@ -579,7 +586,10 @@ define([
             clearTimeout(this.insertTimer);
             this.insertTimer = null;
             this.inserter?.classList.remove('mls-on');
-        } else if (!this.insertTimer && !this.inserterVisible()) {
+        } else if (!this.inserterVisible() && (!this.insertTimer || !pointer || !this.insertFrom ||
+            Math.hypot(pointer.clientX - this.insertFrom.x, pointer.clientY - this.insertFrom.y) > INSERT_JITTER)) {
+            clearTimeout(this.insertTimer);
+            this.insertFrom = pointer && { x: pointer.clientX, y: pointer.clientY };
             this.insertTimer = setTimeout(() => {
                 this.insertTimer = null;
                 this.inserter.classList.add('mls-on');
