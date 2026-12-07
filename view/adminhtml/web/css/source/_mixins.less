@@ -46,3 +46,28 @@
         }
     }
 }
+
+// Slim scrollbar: rounded thumb, no track or arrows.
+// Chrome ignores ::-webkit-scrollbar once scrollbar-width/color is set, so those are Firefox-only.
+// @color: thumb base (the text colour of the surface); shown at 25%, 45% on hover
+.mls-scrollbar(@color: currentColor) {
+    // Reserve the gutter even when nothing overflows: no layout shift when content grows,
+    // and the right side reads the same either way. Pair with no right padding: the gutter is it.
+    scrollbar-gutter: stable;
+    &::-webkit-scrollbar { width: 10px; height: 10px; }
+    &::-webkit-scrollbar-track,
+    &::-webkit-scrollbar-corner { background: transparent; }
+    &::-webkit-scrollbar-button { display: none; }
+    &::-webkit-scrollbar-thumb {
+        background: ~"color-mix(in srgb, @{color} 25%, transparent) padding-box";
+        border: 3px solid transparent;
+        border-radius: 10px;
+    }
+    &::-webkit-scrollbar-thumb:hover {
+        background-color: ~"color-mix(in srgb, @{color} 45%, transparent)";
+    }
+    @supports (-moz-appearance: none) {
+        scrollbar-width: thin;
+        scrollbar-color: ~"color-mix(in srgb, @{color} 25%, transparent) transparent";
+    }
+}

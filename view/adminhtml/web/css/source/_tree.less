@@ -27,7 +27,7 @@
     --mls-tree-item-gap: 3px;
     --mls-tree-item-indent: 12px;
     --mls-tree-item-border-radius: 4px;
-    --mls-tree-item-inset: 6px;
+    --mls-tree-item-inset: 4px;
 }
 
 .theme-m137 {
@@ -113,7 +113,7 @@ body .pagebuilder-stage-wrapper.stage-full-screen {
         align-items: center;
         gap: 6px;
         min-height: var(--mls-search-height);
-        padding: 0 12px 0 6px;
+        padding: 0 18px 0 6px;
 
         // An island, as the top bar's switchers (_header.less)
         .mls-panel-rail {
@@ -216,8 +216,10 @@ body .pagebuilder-stage-wrapper.stage-full-screen {
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
     padding: var(--mls-tree-flyout-padding);
+    margin: 0 4px 0 1px;
+
+    .mls-scrollbar(var(--mls-tree-panel-color));
 
     .mls-panel-open & {
         display: block;

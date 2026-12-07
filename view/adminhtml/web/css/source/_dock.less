@@ -81,7 +81,7 @@
                 .modal-inner-wrap {
                     position: relative; // Magento's loading mask fits the card, clipped to its corners
                     border: 0;
-                    border-radius: 12px;
+                    border-radius: var(--mls-header-island-radius);
                     transform: translateY(24px);
                     transition: transform .22s cubic-bezier(.2, .8, .2, 1);
                 }
@@ -92,7 +92,7 @@
                     transition: none;
                 }
                 .modal-header {
-                    border-radius: 12px 12px 0 0;
+                    border-radius: var(--mls-header-island-radius) var(--mls-header-island-radius) 0 0;
                 }
 
                 .mls-dock-handle {

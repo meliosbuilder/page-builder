@@ -6,7 +6,7 @@
 :root {
     --mls-slideout-width: 350px;
     --mls-form-font-size: 1.3rem;
-    --mls-form-padding: 0 10px;
+    --mls-form-padding: 0 0 0 10px; // right: the 10px scrollbar gutter
     --mls-label-width: ~"min(120px, 30%)";
     --mls-label-gap: 12px;
     --mls-input-border-radius: 6px;
@@ -14,7 +14,7 @@
 
 [data-mls-size="xs"] {
     --mls-form-font-size: 1.2rem;
-    --mls-form-padding: 0 9px;
+    --mls-form-padding: 0 0 0 9px;
 }
 
 .pagebuilder_modal_form_pagebuilder_modal_form_modal {
@@ -108,7 +108,7 @@ body.melios-instant-preview {
             min-height: 0;
             overflow-y: auto;
             overscroll-behavior: contain;
-            scrollbar-width: thin;
+            .mls-scrollbar(#1a1a1a);
         }
         .modal-header {
             position: sticky;
