@@ -9,7 +9,7 @@
     --mls-header-island-active-color: ~"rgba(255,255,255,1)";
 }
 .theme-m137 {
-    --mls-header-height: auto;
+    --mls-header-height: 54px;
     --mls-header-island-height: 36px;
     --mls-header-island-radius: 99px;
     --mls-header-island-inset: 4px;
@@ -56,5 +56,17 @@
         &::before {
             display: none;
         }
+    }
+}
+
+.pagebuilder-panel-wrapper .pagebuilder-panel.mls-panel {
+    .search-content-types {
+        margin: 0;
+    }
+}
+
+.theme-m137 {
+    .viewport-buttons .tooltip .page-builder-viewport {
+        padding-inline: 1.4rem;
     }
 }
