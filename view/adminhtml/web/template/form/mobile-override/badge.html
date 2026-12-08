@@ -1,0 +1,12 @@
+<!-- Phone badge, $data is the desktop field (or a device-only copy): opens the rows of every device -->
+<span class="mls-mobile-badge" role="button" data-bind="
+    css: {_active: mobileOpen(), _locked: mobileLocked},
+    attr: {
+        tabindex: mobileLocked ? -1 : 0,
+        'aria-pressed': mobileOpen() ? 'true' : 'false',
+        'aria-disabled': mobileLocked ? 'true' : null,
+        title: mobileLocked ? $t('Device value') : (mobileOpen() ? $t('Remove device values') : $t('Set different values on other devices'))
+    },
+    click: toggleMobile,
+    clickBubble: false,
+    event: {keydown: toggleMobileByKey}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M11 4h2"/><path d="M12 17v.01"/></svg></span>

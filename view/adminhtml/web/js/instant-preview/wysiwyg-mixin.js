@@ -71,7 +71,8 @@ define([
                     frame,
                     apply = () => {
                         var editor = tinyMCE.get(this.wysiwygId),
-                            wrapper = contentType?.preview?.wrapperElement;
+                            wrapper = contentType?.preview?.wrapperElement,
+                            text;
 
                         cancelAnimationFrame(frame);
 
@@ -80,14 +81,12 @@ define([
                         }
 
                         // Start from the element where text is rendered, so banner overlay is included
-                        Object.assign(
-                            editor.iframeElement.style,
-                            getBackground(
-                                wrapper.querySelector('.inline-wysiwyg') || wrapper,
-                                wrapper
-                            )
-                        );
-                        editor.getBody().style.backgroundColor = 'transparent';
+                        text = wrapper.querySelector('.inline-wysiwyg') || wrapper;
+                        Object.assign(editor.iframeElement.style, getBackground(text, wrapper));
+                        Object.assign(editor.getBody().style, {
+                            backgroundColor: 'transparent',
+                            color: getComputedStyle(text).color // may be inherited from a parent
+                        });
                     },
                     applyLater = () => {
                         cancelAnimationFrame(frame);
@@ -101,7 +100,11 @@ define([
                     },
                     onAddEditor = e => {
                         if (e.editor.id === this.wysiwygId) {
-                            e.editor.on('init', apply);
+                            e.editor.on('init', () => {
+                                // PageBuilder's tinymce.css colors these: let them take the element's text color
+                                e.editor.dom.addStyle('body :is(h1, h2, h3, h4, h5, h6, p) { color: inherit; }');
+                                apply();
+                            });
                         }
                     },
                     // Computed style is in the middle of transition when read right after change (banner overlay)

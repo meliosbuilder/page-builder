@@ -1,10 +1,30 @@
+// First shown field of a fieldset: the first one, or the one after a hidden first one (appearance select)
+@mls-first-field: ~':is(:first-child, [style*="display: none"]:first-child + *)';
+// Untitled fieldset that shows
+@mls-untitled-shown: ~'.fieldset-wrapper:not([style*="display: none"]):not(:has(> .fieldset-wrapper-title))';
+
 :root {
     --mls-slideout-width: 350px;
+    --mls-form-font-size: 1.3rem;
+    --mls-form-padding: 0 0 0 10px; // right: the 10px scrollbar gutter
+    --mls-label-width: ~"min(120px, 30%)";
+    --mls-label-gap: 12px;
+    --mls-input-border-radius: 6px;
+}
+
+[data-mls-size="xs"] {
+    --mls-form-font-size: 1.2rem;
+    --mls-form-padding: 0 0 0 9px;
 }
 
 .pagebuilder_modal_form_pagebuilder_modal_form_modal {
     &.modal-slide {
         position: fixed; // override ui-resizable style
+    }
+    // Magento's form spinner is fixed over the whole page: keep it over the form
+    .admin__form-loading-mask {
+        position: absolute;
+        z-index: 399;
     }
     body:not(.melios-instant-preview) & {
         .melios-toolbar {
@@ -59,10 +79,6 @@ body.melios-instant-preview {
             margin-inline-start: auto;
         }
     }
-    .admin__control-wysiwig .buttons-set {
-        display: flex;
-        margin-bottom: 5px;
-    }
 
     .modals-wrapper:has(> .modals-overlay ~ ._show) .modals-overlay {
         display: block;
@@ -75,11 +91,24 @@ body.melios-instant-preview {
             display: none;
         }
 
+        // Only the content scrolls: the header stays put, overscroll too
         .modal-inner-wrap {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
             box-shadow: none;
-            scrollbar-width: thin;
             border-radius: 0;
             border-left: 1px solid #cacaca;
+        }
+        .modal-header {
+            flex: none;
+        }
+        .modal-content {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            .mls-scrollbar(#1a1a1a);
         }
         .modal-header {
             position: sticky;
@@ -92,7 +121,14 @@ body.melios-instant-preview {
                 padding: 0 2px;
                 margin: 0;
                 border: 0;
-                height: 50px;
+                height: 46px;
+            }
+            button {
+                font-size: 15px;
+                border-radius: 6px;
+                &:hover {
+                    background: none;
+                }
             }
             > *:not(.melios-toolbar, .modal-title) {
                 position: absolute;
@@ -106,19 +142,20 @@ body.melios-instant-preview {
         }
         .modal-title {
             position: absolute;
-            left: 52px;
+            left: 35px;
             top: 0px;
             height: 100%;
             display: flex;
             align-items: center;
             padding: 0;
             margin: 0;
-            max-width: 42%;
-            font-size: 16px;
+            max-width: 50%;
+            font-size: 15px;
             font-weight: 600;
+            line-height: 1;
         }
         .modal-content {
-            padding: 0 15px;
+            padding: var(--mls-form-padding);
         }
 
         .melios-toolbar {
@@ -133,17 +170,18 @@ body.melios-instant-preview {
                 display: flex;
                 align-items: center;
                 gap: 5px;
-                padding-left: 10px;
-                padding-right: 10px;
+                padding-inline: 8px;
             }
             .expand {
                 margin: 0 auto 0 0;
-                padding-left: 14px;
-                padding-right: 14px;
+                svg {
+                    width: 18px;
+                    height: 18px;
+                }
             }
             .close {
                 justify-content: flex-start;
-                margin: 0 7px 0 0;
+                margin: 0;
             }
         }
         &:has(.CodeMirror-fullscreen) {
@@ -153,105 +191,171 @@ body.melios-instant-preview {
             }
         }
 
-        .admin__fieldset-wrapper-content .admin__fieldset {
-            padding-top: 0.5rem;
-            padding-bottom: 2.5rem;
+        // Spacing is on fields and titles only: fieldsets have none, so one whose fields are all hidden
+        // (e.g. the appearance select of a single appearance) takes no room
+        .fieldset-wrapper,
+        .admin__fieldset-wrapper-content,
+        .admin__fieldset {
+            margin: 0;
+            padding: 0;
+            border: 0;
+        }
+        .fieldset-wrapper-title {
+            padding: 0;
+        }
+        // Magento's margin-top between fields collapses into it
+        .admin__fieldset > .admin__field {
+            margin-bottom: 1.8rem;
+        }
+        .admin__field[style*="display: none"] + .admin__field {
+            margin-top: 0;
+        }
+        // Untitled fieldset: its first shown field keeps off the form's top or the divider above it.
+        // Not after another untitled one: they read as one.
+        .fieldset-wrapper:not(:has(> .fieldset-wrapper-title)):not(@{mls-untitled-shown} + *) > .admin__fieldset-wrapper-content > .admin__fieldset > .admin__field@{mls-first-field} {
+            margin-top: 1rem;
+        }
+        .fieldset-wrapper-title + .admin__fieldset-wrapper-content > .admin__fieldset > .admin__field@{mls-first-field} {
+            margin-top: .5rem;
         }
 
-        &[data-mls-size="sm"] {
-            .admin__fieldset-wrapper-content .admin__fieldset {
-                padding-top: 0.5rem;
-                padding-bottom: 1rem;
-            }
+        // Dividers: under every titled fieldset but the last shown one, and under a fieldset with fields
+        // shown right before a titled one
+        .fieldset-wrapper:has(> .fieldset-wrapper-title):has(~ .fieldset-wrapper:not([style*="display: none"])),
+        .fieldset-wrapper:has(.admin__field:not([style*="display: none"])):has(+ .fieldset-wrapper > .fieldset-wrapper-title) {
+            border-bottom: 1px solid @color-gray80;
+        }
 
+        .admin__page-nav-item-messages {
+            display: none;
+        }
+
+        .admin__field:not(.admin__field-option) > .admin__field-label {
+            line-height: 2.9rem;
+        }
+        .admin__field:not(.admin__field-option) > .admin__field-label,
+        .admin__control-text, .admin__control-select, .admin__control-multiselect, .admin__control-file-label:before, .admin__control-textarea, .admin__control-addon [class*='admin__control-'][class] ~ [class*='admin__addon-']:last-child, .selectmenu, .ui-datepicker .ui-datepicker-title select {
+            font-size: var(--mls-form-font-size);
+            font-weight: normal;
+        }
+        .admin__control-text, .admin__control-select, .admin__control-multiselect, .admin__control-file-label:before, .admin__control-textarea, .admin__control-addon [class*='admin__control-'][class] ~ [class*='admin__addon-']:last-child:before, .selectmenu, [class*='adminhtml-giftwrapping-'] .field-base_price .admin__control-addon [class*='admin__control-'][class] ~ .addafter:last-child:before, .ui-datepicker .ui-datepicker-title select,
+        .sp-replacer,
+        .action-basic {
+            border-radius: var(--mls-input-border-radius);
+        }
+        .sp-preview {
+            border-radius: ~"calc(max(0px, var(--mls-input-border-radius) - 2px))";
+            &-inner {
+                border-radius: ~"calc(max(0px, var(--mls-input-border-radius) - 3px))";
+            }
+        }
+        .admin__control-text, .admin__control-select, .admin__control-multiselect, .admin__control-file-label:before, .admin__control-textarea, .selectmenu, .ui-datepicker .ui-datepicker-title select {
+            padding-left: .7rem;
+        }
+        // One height for single-line controls. Magento sizes them by font size × line height + padding,
+        // tuned for its 1.4rem font: with the form's smaller one each kind comes out different
+        // (selects ignore line-height, the addon is as tall as its suffix).
+        input.admin__control-text,
+        .admin__control-select,
+        .admin__control-addon {
+            box-sizing: border-box;
+            height: 3.2rem;
+        }
+        .admin__control-addon > .admin__control-text {
+            height: 100%;
+        }
+        .admin__control-addon [class*='admin__control-'][class] ~ [class*='admin__addon-']:last-child {
+            padding-left: .7rem;
+            padding-right: .7rem;
+        }
+        .admin__field:not(.admin__field-option) > .admin__field-label span {
+            line-height: 1.3;
+            width: auto;
+        }
+        .fieldset-wrapper .admin__collapsible-title,
+        .admin__fieldset-visual-select-large .title {
+            font-size: 1.4rem;
+            padding: 1.4rem 2.8rem 1.4rem 0;
+            &::before {
+                top: 16px;
+                right: 5px;
+            }
+        }
+
+        .admin__fieldset > .admin__field.admin__field-wide[class] > .admin__field-label + .admin__field-control {
+            clear: none;
+            float: left;
+        }
+        .admin__fieldset > .admin__field.admin__field-wide[class]:not(.admin__field-option) > .admin__field-label {
+            float: left;
+            margin-top: 0;
+            margin-bottom: 0;
+            line-height: 2.9rem;
+        }
+
+        .admin__field-label {
+            text-align: left;
+        }
+
+        [class*='admin__control-grouped'] > .admin__field:first-child > .admin__field-label,
+        .admin__control-fields > .admin__field:first-child > .admin__field-label {
+            width: ~"calc(var(--mls-label-width) - var(--mls-label-gap))" !important;
+            margin-left: 0;
+        }
+
+        .admin__control-select,
+        .ui-datepicker .ui-datepicker-title select {
+            background-size: auto, 2.2rem 100%, 1px 100%;
+            background-position: calc(100% - 7.5px) -35px, 100%, calc(100% - 2.2rem) 0;
+            padding-right: 2.4rem;
+        }
+
+        // &:where([data-mls-size="sm"],[data-mls-size="md"]) {
             .admin__fieldset {
                 > .admin__field {
-                    margin-left: 0;
-                    margin-bottom: 1.2rem;
-                    display: flex;
-                    flex-direction: column;
-                    gap: 0px;
-                    > .admin__field-label,
-                    > .admin__field-control {
-                        width: auto;
+                    margin-left: 0px;
+                    > .admin__field-label {
+                        width: ~"calc(var(--mls-label-width) - var(--mls-label-gap))" !important;
                         margin-left: 0;
-                        text-align: left;
-                    }
-                    .admin__field-control .admin__control-select {
-                        min-width: 8rem;
-                    }
-                    &.admin__field-small > .admin__field-control {
-                        width: 15rem;
-                        min-width: 15rem;
-                        .admin__field-tooltip-content {
-                            right: auto;
-                            left: -10.5rem;
-                            &::before,
-                            &::after {
-                                right: auto;
-                                left: 10rem;
-                            }
+                        + .admin__field-control {
+                            width: ~"calc(100% - var(--mls-label-width))" !important;
+                            margin-left: var(--mls-label-gap);
                         }
                     }
-                    &.admin__field-medium > .admin__field-control {
-                        width: 25rem;
-                        min-width: 25rem;
-                    }
-                }
-            }
-            .admin__field + .admin__field {
-                margin-top: 1.2rem;
-            }
-
-            [class*='admin__control-grouped'] > .admin__field:first-child > .admin__field-label,
-            .admin__control-fields > .admin__field:first-child > .admin__field-label {
-                width: auto;
-                margin-left: 0;
-            }
-
-            // Help
-            .abs-admin__field-tooltip-content,
-            .admin__field-tooltip .admin__field-tooltip-content {
-                width: ~"calc(var(--mls-slideout-width) - 35px)";
-                max-width: 200px;
-            }
-
-            // Buttons above the html field
-            .buttons-set {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 5px;
-                button {
-                    margin: 0;
-                }
-            }
-        }
-
-        &[data-mls-size="md"] {
-            .admin__fieldset {
-                > .admin__field {
-                    > .admin__field-label {
-                        width: ~"calc(100% * 0.25 - 10px)";
-                        margin-left: 20px;
-                    }
                     > .admin__field-control {
-                        width: ~"calc(100% * 0.7 - 10px)";
-                        margin-left: 20px;
+                        margin-left: 0px;
                     }
                     .admin__field-control .admin__control-select,
                     &.admin__field-medium > .admin__field-control {
-                        min-width: 8rem;
+                        min-width: 7rem;
+                        width: 100%;
                     }
-                    &.admin__field-wide[class] > .admin__field-control {
-                        width: auto;
-                        margin-left: 30px;
+                    > .admin__field-control,
+                    &.admin__field-small > .admin__field-control,
+                    &.admin__field-medium > .admin__field-control {
+                        max-width: 34rem;
+                    }
+                    &.admin__field-wide > .admin__field-control {
+                        max-width: none;
+                    }
+
+                    &:has(.admin__control-wysiwig) {
+                        .admin__field-label {
+                            width: auto !important;
+                            float: none;
+                        }
+                        .admin__field-control {
+                            margin: 0;
+                            width: 100% !important;
+                            max-width: none;
+                        }
                     }
                 }
             }
             [class*="admin__control-grouped"] > .admin__field:first-child > .admin__field-label,
             .admin__control-fields > .admin__field:first-child > .admin__field-label {
-                width: ~"calc(100% * 0.25 - 10px)";
-                margin-left: 20px;
+                width: ~"calc(var(--mls-label-width) - var(--mls-label-gap))" !important;
+                margin-left: 0;
             }
 
             // Help
@@ -260,21 +364,12 @@ body.melios-instant-preview {
                 width: ~"calc(var(--mls-slideout-width) - 35px)";
                 max-width: 350px;
             }
-        }
+        // }
 
         &[data-mls-size="lg"] {
             .admin__fieldset {
                 > .admin__field {
-                    > .admin__field-label {
-                        width: ~"calc(100% * 0.2 - 10px)";
-                        margin-left: 20px;
-                    }
-                    > .admin__field-control {
-                        width: ~"calc(100% * 0.75 - 10px)";
-                        margin-left: 20px;
-                    }
                     &.admin__field-small > .admin__field-control {
-                        width: 15rem;
                         min-width: 15rem;
                         .admin__field-tooltip-content {
                             right: auto;
@@ -286,28 +381,29 @@ body.melios-instant-preview {
                             }
                         }
                     }
-                    &.admin__field-wide[class] > .admin__field-control {
-                        width: auto;
-                    }
                 }
-            }
-            [class*="admin__control-grouped"] > .admin__field:first-child > .admin__field-label,
-            .admin__control-fields > .admin__field:first-child > .admin__field-label {
-                width: ~"calc(100% * 0.2 - 10px)";
-                margin-left: 20px;
             }
         }
 
         .required > .admin__field-label span::after,
         ._required > .admin__field-label span::after {
-            margin-left: 3px;
+            font-size: 11px;
+            margin-left: 0px;
+            margin-top: -1px;
         }
 
         [class*="admin__control-grouped"] > .admin__field.admin__field-x-small > .admin__field-control,
         [class*="admin__control-grouped"] > .admin__field.admin__field-small > .admin__field-control,
         [class*="admin__control-grouped"] > .admin__field.admin__field-medium > .admin__field-control {
             width: 100%;
-            min-width: 8rem;
+            min-width: 6rem;
+            input {
+                min-width: 3rem;
+                padding-right: .6rem;
+            }
+            input:has(~.admin__addon-suffix) {
+                padding-right: 0;
+            }
         }
         [class*="admin__control-grouped"] > .admin__field.admin__field-default,
         [class*="admin__control-grouped"] > .admin__field.admin__field-x-small,
@@ -317,12 +413,20 @@ body.melios-instant-preview {
             width: auto;
         }
         [class*="admin__control-grouped"] > .admin__field:nth-child(n+2) {
-            padding-left: 7px;
+            padding-left: 4px;
         }
 
         // Tooltips
         .admin__field-tooltip {
             align-self: flex-start;
+            float: right;
+            max-width: 20px;
+            .admin__field-tooltip-action:before {
+                font-size: 1.9rem;
+            }
+            .admin__field-tooltip-content {
+                right: 0;
+            }
         }
         .admin__field-tooltip .admin__field-tooltip-content {
             left: auto;
@@ -363,29 +467,48 @@ body.melios-instant-preview {
                     }
                 }
             }
-            &-small {
-                width: auto;
-                height: auto;
-                min-width: 50px;
-                gap: 3px;
-                img {
-                    width: 10px;
-                    margin-right: 0;
+            // Icon-only small options keep a small icon
+            &-small img {
+                width: 10px;
+                margin-right: 0;
+            }
+
+            // Pill track: small text options (Top | Center | Bottom) and Appearance, text only
+            ol:has(> li.admin__field-visual-select-small, > li.admin__field-visual-select-large) {
+                .mls-pill-track();
+
+                // Icons and previews repeat the text
+                > li:has(span:not(:empty)) {
+                    img,
+                    br,
+                    .admin__field-visual-select-spacer {
+                        display: none;
+                    }
                 }
             }
-            &-large {
-                min-height: 50px;
-                width: 80px;
+        }
+
+        .admin__field-note,
+        .message.message-notice {
+            margin: 6px 0 0;
+            padding: 0;
+            border: 0;
+            background: none;
+            font-size: 1.2rem;
+            color: #6f6f6f;
+            &::before {
+                display: none;
             }
         }
 
         // URL input
         .url-input-container {
             .type-selector-input-container {
-                flex-flow: row;
+                flex-flow: column;
+                gap: 4px;
             }
             .url-input-element-linked-element {
-                margin-left: 7px;
+                margin-left: 0;
             }
         }
 
@@ -427,70 +550,13 @@ body.melios-instant-preview {
 
         // Colorpicker
         .admin__field > .admin__field-control:has(> .admin__field-control > .sp-replacer) {
-            min-width: 11rem;
+            min-width: 9rem;
         }
         .sp-replacer {
             margin: 0;
         }
         .colorpicker-input {
             width: ~"calc(100% - 42px) !important";
-        }
-
-        // Margins and padding
-        &[data-mls-size="lg"] {
-            .admin__fieldset > .admin__field > .admin__field-control:has(.layout-onion) {
-                width: ~"calc(100% * 0.7 - 10px)";
-            }
-        }
-        .admin__field-control:has(> .admin__field-design-options .layout-onion) {
-            display: flex;
-        }
-        .admin__field-design-options .layout-onion {
-            width: auto;
-            height: auto;
-            .label {
-                position: static;
-                margin: 5px;
-            }
-            input[type="text"] {
-                position: static;
-                transform: none;
-                margin: 5px;
-                padding: 5px;
-                width: ~"calc(100% - 5px)";
-                max-width: 80px;
-            }
-            .layout-onion-layer {
-                width: auto;
-                height: auto;
-                display: grid;
-                grid-template-columns: repeat(5, 1fr);
-                grid-template-rows:    repeat(5, 1fr);
-                grid-template-areas:
-                    ".      .       top     .           ."
-                    ".      center  center  center      ."
-                    "left   center  center  center  right"
-                    ".      center  center  center      ."
-                    ".      .       bottom  .           .";
-                align-items: center;
-                justify-items: center;
-
-                > .label { align-self: start; justify-self: start; }
-                > .layout-onion-top { grid-area: top; }
-                > .layout-onion-right { grid-area: right; }
-                > .layout-onion-bottom { grid-area: bottom; }
-                > .layout-onion-left { grid-area: left; }
-                > .layout-border { grid-area: center; }
-            }
-            .layout-border {
-                position: static;
-                width: auto;
-                grid-template-columns: subgrid;
-                grid-template-rows: subgrid;
-                &::after {
-                    display: none;
-                }
-            }
         }
 
         // Mobile view
@@ -500,7 +566,15 @@ body.melios-instant-preview {
         .admin__fieldset .admin__field.admin__field-min-height-mobile .admin__field-control._with-tooltip .admin__field-tooltip,
         .admin__fieldset .admin__field.admin__field-min-height-mobile-with-notice .admin__field-control._with-tooltip .admin__field-tooltip,
         .admin__field-mobile-breakpoint-notice .admin__field-control._with-tooltip .admin__field-tooltip {
-            margin-left: 10px;
+            margin-left: 5px;
+        }
+        .admin__field-control._with-tooltip > .admin__control-addon,
+        .admin__field-control._with-tooltip > .admin__field-option,
+        .admin__field-control._with-tooltip > .admin__control-select,
+        .admin__field-control._with-tooltip > .admin__control-text,
+        .admin__field-control._with-tooltip > .admin__control-textarea,
+        .admin__field-control._with-tooltip > .ui-datepicker .ui-datepicker-title select {
+            max-width: ~"calc(100% - 25px)";
         }
 
         // Add location button
@@ -522,10 +596,95 @@ body.melios-instant-preview {
         .admin__action-multiselect-tree .actions-split .action-menu .action-submenu .action-submenu {
             min-width: 100%;
         }
+
+        // Conditions
+        .admin__scope-old .rule-tree {
+            font-size: var(--mls-form-font-size);
+            li {
+                margin: 0;
+            }
+        }
+        .rule-tree-wrapper ._has-datepicker + .ui-datepicker-trigger {
+            margin-left: -1rem;
+        }
+
+        .admin__control-wysiwig .buttons-set {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+
+            > button.plugin {
+                .mls-btn-icon();
+                width: 28px;
+                height: 28px;
+                color: #41362f;
+                background: #fff;
+                border: 1px solid #d6d6d6;
+                border-radius: var(--mls-input-border-radius);
+                &:hover,
+                &:focus-visible {
+                    background: #f4f4f4;
+                }
+                &::before {
+                    width: 16px;
+                    height: 16px;
+                }
+                position: relative;
+                > span {
+                    position: absolute;
+                    top: ~"calc(100% + 4px)";
+                    left: 0;
+                    z-index: 10;
+                    padding: 2px 6px;
+                    font-size: 1.2rem;
+                    white-space: nowrap;
+                    color: #fff;
+                    background: #333;
+                    border-radius: 4px;
+                    pointer-events: none;
+                    opacity: 0;
+                    transition: opacity 120ms ease-out;
+                }
+                &:hover > span {
+                    opacity: 1;
+                }
+            }
+            > .action-add-widget::before {
+                .mls-image-picker-icon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>');
+            }
+            > .action-add-image::before {
+                .mls-image-picker-icon(@mls-image-picker-svg-image);
+            }
+            > .add-variable::before {
+                .mls-image-picker-icon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>');
+            }
+        }
+
+        // Code mirror
+        &[data-mls-size="xs"] .CodeMirror:not(.CodeMirror-fullscreen) {
+            font-size: 13px;
+        }
+
+        // MageOS Widget
+        .pagebuilder-widget-form-container {
+            padding: 0 0 10px;
+            .widget-type-selector .admin__field {
+                position: relative;
+            }
+        }
+    }
+
+    &.theme-m137 {
+        .sp-preview {
+            width: 3.0rem;
+            height: 3.0rem;
+        }
     }
 }
 
-// Hide non-mobile fields on mobile view
+// Device views: all fields stay editable; shared (all devices) fields, desktop values and other devices'
+// rows are dimmed, the current device's rows are not
+@mls-mobile-fields: ~'.admin__field-mobile-breakpoint-notice, .admin__field-min-height-mobile-with-notice, .admin__field-min-height-mobile, .mls-mobile-label._current-device';
 body.melios-instant-preview {
     &:has(.page-builder-viewport.desktop-switcher:enabled) {
         .pagebuilder_modal_form_pagebuilder_modal_form_modal {
@@ -533,18 +692,13 @@ body.melios-instant-preview {
                 float: left;
                 max-width: ~"calc(100% - 45px)";
             }
-            .admin__fieldset > .admin__field:not(.admin__field-mobile-breakpoint-notice, .admin__field-min-height-mobile-with-notice, .admin__field-min-height-mobile) {
-                display: none;
-            }
-            .fieldset-wrapper:not(:has(.admin__field-mobile-breakpoint-notice, .admin__field-min-height-mobile-with-notice, .admin__field-min-height-mobile)) {
-                display: none;
-            }
-            .entry-edit:has(.admin__field):not(:has(.admin__field-mobile-breakpoint-notice, .admin__field-min-height-mobile-with-notice, .admin__field-min-height-mobile)) {
-                &::before {
-                    display: block;
-                    content: "This element doesn't provide mobile settings";
-                    text-align: center;
-                    margin: 30px 0;
+            .admin__fieldset > .admin__field:not(@{mls-mobile-fields}):not(:has(@{mls-mobile-fields})) {
+                opacity: .6;
+                transition: opacity .15s ease-out;
+
+                &:hover,
+                &:focus-within {
+                    opacity: 1;
                 }
             }
         }
@@ -562,4 +716,8 @@ body.melios-instant-preview.theme-m137 {
             max-width: ~"calc(100% - 50px)";
         }
     }
+}
+
+body:not(.melios-instant-preview) .admin__field[data-index="appearance"] > .admin__field-label {
+    display: none;
 }

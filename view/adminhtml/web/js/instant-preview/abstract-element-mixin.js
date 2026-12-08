@@ -1,6 +1,7 @@
 define([
+    'uiRegistry',
     'Melios_PageBuilder/js/instant-preview/top-modal-utils'
-], function (utils) {
+], function (registry, utils) {
     'use strict';
 
     return function (target) {
@@ -13,6 +14,15 @@ define([
                 }
 
                 return result;
+            },
+
+            // Backport of Magento 2.4.9 (commit 3879518)
+            destroy: function () {
+                this._super();
+
+                if (this.switcherConfig.enabled) {
+                    registry.remove(this.switcherConfig.name);
+                }
             }
         });
     };

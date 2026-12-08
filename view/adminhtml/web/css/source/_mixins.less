@@ -1,0 +1,73 @@
+// Pill track: a row of short text options, the active one raised.
+// @item: the option selector (li in visual selects, button elsewhere)
+.mls-pill-track(@item: li) {
+    display: inline-flex;
+    flex-wrap: wrap;
+    width: 100%;
+    box-sizing: border-box;
+    gap: 2px;
+    padding: 2px;
+    background: #ececea;
+    border-radius: var(--mls-input-border-radius);
+
+    > @{item} {
+        flex-grow: 1;
+        width: auto;
+        height: auto;
+        min-width: 0;
+        min-height: 0;
+        margin: 0;
+        padding: 5px 8px;
+        border: 0;
+        border-radius: ~"calc(max(0px, var(--mls-input-border-radius) - 2px))";
+        background: transparent;
+        box-shadow: none;
+        color: #555;
+        font-family: inherit;
+        font-size: var(--mls-form-font-size);
+        font-weight: 600;
+        line-height: 18px;
+        white-space: nowrap;
+        cursor: pointer;
+        &:hover {
+            color: #1a1a1a;
+            background: rgba(255,255,255,.5);
+        }
+        &:focus-visible {
+            outline: 2px solid #007bdb;
+            outline-offset: 0;
+        }
+        &.active {
+            outline: 0;
+            background: #fff;
+            color: #1a1a1a;
+            box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.14),
+                        0 0 0 0.5px rgba(0, 0, 0, 0.08);
+        }
+    }
+}
+
+// Slim scrollbar: rounded thumb, no track or arrows.
+// Chrome ignores ::-webkit-scrollbar once scrollbar-width/color is set, so those are Firefox-only.
+// @color: thumb base (the text colour of the surface); shown at 25%, 45% on hover
+.mls-scrollbar(@color: currentColor) {
+    // Reserve the gutter even when nothing overflows: no layout shift when content grows,
+    // and the right side reads the same either way. Pair with no right padding: the gutter is it.
+    scrollbar-gutter: stable;
+    &::-webkit-scrollbar { width: 10px; height: 10px; }
+    &::-webkit-scrollbar-track,
+    &::-webkit-scrollbar-corner { background: transparent; }
+    &::-webkit-scrollbar-button { display: none; }
+    &::-webkit-scrollbar-thumb {
+        background: ~"color-mix(in srgb, @{color} 25%, transparent) padding-box";
+        border: 3px solid transparent;
+        border-radius: 10px;
+    }
+    &::-webkit-scrollbar-thumb:hover {
+        background-color: ~"color-mix(in srgb, @{color} 45%, transparent)";
+    }
+    @supports (-moz-appearance: none) {
+        scrollbar-width: thin;
+        scrollbar-color: ~"color-mix(in srgb, @{color} 25%, transparent) transparent";
+    }
+}

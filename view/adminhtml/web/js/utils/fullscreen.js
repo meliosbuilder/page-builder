@@ -5,6 +5,13 @@ define([
 
     var state = {};
 
+    // The modal's scrolling part: its content in the Live form (_instant-preview.less), else the whole modal
+    function scroller(el) {
+        var content = el.closest('.modal-content');
+
+        return content.length && content.css('overflow-y') === 'auto' ? content : el.closest('.modal-inner-wrap');
+    }
+
     return {
         enter(modalEl) {
             modalEl.closest('.modal-slide').css({
@@ -13,11 +20,11 @@ define([
                 width: 'auto',
             });
 
-            state.scrollTop = modalEl.closest('.modal-inner-wrap')
-                .css('overflow', 'hidden')
-                .prop('scrollTop');
+            var el = scroller(modalEl);
 
-            modalEl.closest('.modal-inner-wrap').prop('scrollTop', 0);
+            state.el = el;
+            state.scrollTop = el.prop('scrollTop');
+            el.css('overflow', 'hidden').prop('scrollTop', 0);
         },
 
         exit(modalEl) {
@@ -27,7 +34,7 @@ define([
                 width: '',
             });
 
-            modalEl.closest('.modal-inner-wrap')
+            (state.el || scroller(modalEl))
                 .css('overflow', '')
                 .prop('scrollTop', state.scrollTop || 0);
         }

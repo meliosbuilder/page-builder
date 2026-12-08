@@ -1,17 +1,22 @@
+@import '_mixins.less';
 @import '_header.less';
 @import '_buttons.less';
 @import '_dropdown.less';
+@import '_form.less';
 @import '_columns.less';
 @import '_hide-show.less';
 @import '_spotlight.less';
 @import '_image.less';
 @import '_image-editor.less';
+@import '_image-picker.less';
 @import '_instant-preview.less';
 @import '_mobile-breakpoints.less';
+@import '_mobile-overrides.less';
 @import '_media-gallery.less';
 @import '_simple-save.less';
 @import '_tailwind.less';
 @import '_tree.less';
+@import '_dock.less';
 @import '_widget.less';
 
 @import (multiple) '_codemirror.less';
@@ -42,6 +47,59 @@
 // accidental clicks in pagebuilder-options when wanted to click the header.
 .pagebuilder-stage-wrapper.stage-full-screen .pagebuilder-header {
     z-index: 1001;
+}
+html:has(.theme-m137 .stage-full-screen) {
+    scrollbar-gutter: auto;
+}
+.theme-m137 {
+    .pagebuilder-stage-wrapper.stage-full-screen .pagebuilder-header {
+        padding-left: 0;
+    }
+    .pagebuilder-stage-wrapper.stage-full-screen .pagebuilder-canvas {
+        margin-left: 0;
+        margin-right: 5px;
+    }
+}
+
+// Entering and leaving full screen: Magento slides its panel and top bar by their own sizes (150px, 41px).
+// Slide ours by theirs.
+body .pagebuilder-wysiwyg-snapshot .pagebuilder-panel-wrapper {
+    animation-name: mls-slide-in-left;
+
+    &.transition-out {
+        animation-name: mls-slide-out-left;
+    }
+}
+body .pagebuilder-wysiwyg-snapshot .pagebuilder-header {
+    animation-name: mls-slide-in-top;
+
+    &.transition-out {
+        animation-name: mls-slide-out-top;
+    }
+}
+
+@keyframes mls-slide-in-top {
+    from {
+        transform: translateY(-100%);
+    }
+}
+
+@keyframes mls-slide-out-top {
+    to {
+        transform: translateY(-100%);
+    }
+}
+
+@keyframes mls-slide-in-left {
+    from {
+        transform: translateX(-100%);
+    }
+}
+
+@keyframes mls-slide-out-left {
+    to {
+        transform: translateX(-100%);
+    }
 }
 
 // Move element options a bit higher so it doesn't overlap the content.

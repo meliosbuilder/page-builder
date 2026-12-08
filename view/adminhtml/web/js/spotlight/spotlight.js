@@ -84,7 +84,7 @@ define([
                 gap: 28px;
                 min-height: 0;
                 overflow: auto;
-                padding: 24px 30px 32px;
+                padding: 24px 20px 32px 30px; /* right: 10px scrollbar gutter (.mls-scrollbar) */
                 user-select: none;
 
                 .mls-group {
@@ -100,7 +100,6 @@ define([
                 }
                 .mls-grid {
                     display: grid;
-                    /* Tiles give up a few px to keep 6 columns next to a classic scrollbar */
                     grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
                     gap: 10px;
                 }

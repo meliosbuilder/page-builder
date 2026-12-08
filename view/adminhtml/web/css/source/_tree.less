@@ -15,12 +15,14 @@
     --mls-search-height: var(--mls-header-height);
     --mls-tree-rail-width: 44px;
     --mls-tree-rail-padding: 7px 0;
-    --mls-tree-flyout-width: 240px;
+    --mls-tree-flyout-width: 284px; // the open panel
     --mls-tree-flyout-padding: 0px;
     --mls-tree-panel-color: #f7f3eb;
     --mls-tree-panel-accent: #2563eb;
     --mls-tree-panel-width: var(--mls-tree-rail-width);
-    --mls-tree-padding: 4px var(--mls-tree-item-inset) 40px;
+    // The tab buttons' island in a row and its padding: the closed full screen panel
+    --mls-tree-head-width: ~"calc(2 * 34px + 2px + 2 * var(--mls-header-island-inset) + 12px)";
+    --mls-tree-padding: 4px var(--mls-tree-item-inset) 20px;
     --mls-tree-item-height: 26px;
     --mls-tree-item-gap: 3px;
     --mls-tree-item-indent: 12px;
@@ -30,8 +32,9 @@
 
 .theme-m137 {
     --mls-search-height: var(--mls-header-height);
+    --mls-tree-head-width: ~"calc(2 * 34px + 2px + 2 * var(--mls-header-island-inset) + 12px)"; // its own island inset
     --mls-tree-rail-padding: 20px 0;
-    --mls-tree-flyout-padding: 0 0 0 12px;
+    --mls-tree-flyout-padding: 0 0 0 4px;
     --mls-tree-panel-color: #111;
     --mls-tree-padding: 0 0 40px;
     --mls-tree-item-height: 28px;
@@ -42,7 +45,7 @@
 .pagebuilder-stage-wrapper {
 
     &.mls-panel-open {
-        --mls-tree-panel-width: ~"calc(var(--mls-tree-rail-width) + var(--mls-tree-flyout-width))";
+        --mls-tree-panel-width: var(--mls-tree-flyout-width);
     }
 
     .pagebuilder-panel-wrapper {
@@ -56,8 +59,34 @@
 body .pagebuilder-wysiwyg-snapshot .pagebuilder-stage-wrapper.stage-full-screen,
 body .pagebuilder-stage-wrapper.stage-full-screen {
     .pagebuilder-header {
-        left: var(--mls-tree-panel-width);
-        width: ~"calc(100% - var(--mls-tree-panel-width))";
+        left: ~"max(var(--mls-tree-panel-width), var(--mls-tree-head-width))";
+        width: ~"calc(100% - max(var(--mls-tree-panel-width), var(--mls-tree-head-width)))";
+    }
+
+    // Opening and closing are instant: no inherited transitions of the panel's size
+    .pagebuilder-panel-wrapper,
+    .pagebuilder-panel.mls-panel {
+        transition: none;
+    }
+
+    // Closed: the tab buttons stay in the top bar, the stage takes the full width
+    &:not(.mls-panel-open) {
+        --mls-tree-panel-width: 0px;
+        // Magento's translateZ(0) makes this scrolling wrapper the box of fixed children:
+        // the fixed panel below would scroll away with the stage. The wrapper fills the viewport anyway.
+        transform: none;
+
+        .pagebuilder-panel-wrapper {
+            position: fixed;
+            top: 0;
+            bottom: auto;
+            left: 0;
+            z-index: 107; // above the header
+            width: var(--mls-tree-head-width);
+        }
+        .pagebuilder-panel.mls-panel {
+            height: var(--mls-header-height);
+        }
     }
 
     .pagebuilder-stage {
@@ -71,8 +100,52 @@ body .pagebuilder-stage-wrapper.stage-full-screen {
 // As specific as Magento's full screen panel, which scrolls (the body does here).
 .pagebuilder-stage-wrapper .pagebuilder-panel-wrapper .pagebuilder-panel.mls-panel {
     display: flex;
+    flex-direction: column;
     overflow: hidden;
     color: var(--mls-tree-panel-color);
+}
+
+// Tab buttons and search in one row on top of the panel, as tall as the top bar.
+// A rail of the buttons when the panel is closed outside the full screen.
+.mls-panel-head {
+    flex: none;
+    display: flex;
+
+    .mls-panel-open &,
+    .stage-full-screen & {
+        align-items: center;
+        gap: 6px;
+        min-height: var(--mls-search-height);
+        padding: 0 18px 0 6px;
+
+        // An island, as the top bar's switchers (_header.less)
+        .mls-panel-rail {
+            flex-direction: row;
+            gap: 2px;
+            width: auto;
+            height: var(--mls-header-island-height);
+            padding: var(--mls-header-island-inset);
+            border-right: 0;
+            border-radius: var(--mls-header-island-radius);
+            background: var(--mls-header-island-bg);
+
+            button {
+                height: 100%;
+                border-radius: ~"calc(var(--mls-header-island-radius) - var(--mls-header-island-inset))";
+                color: var(--mls-header-island-color);
+                opacity: 1;
+
+                &:hover {
+                    background: transparent;
+                    color: var(--mls-header-island-active-color);
+                }
+                &.active {
+                    background: var(--mls-header-island-active-bg);
+                    color: var(--mls-header-island-active-color);
+                }
+            }
+        }
+    }
 }
 
 // Icon buttons. Magento's admin styles every button:hover, :focus and :active (light gray, dark text),
@@ -132,39 +205,27 @@ body .pagebuilder-stage-wrapper.stage-full-screen {
     }
 
     [data-tab="elements"]::before {
-        .mls-panel-icon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v8M8 12h8"/><circle cx="12" cy="12" r="9"/></svg>', 20px);
+        .mls-panel-icon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v8M8 12h8"/><circle cx="12" cy="12" r="9"/></svg>', 17px);
     }
 
     [data-tab="layers"]::before {
-        .mls-panel-icon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg>', 20px);
+        .mls-panel-icon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg>', 17px);
     }
 }
 
 .mls-panel-body {
     display: none;
-    flex: none;
-    width: var(--mls-tree-flyout-width);
-    height: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: var(--mls-tree-flyout-padding);
+    margin: 0 4px 0 1px;
+
+    .mls-scrollbar(var(--mls-tree-panel-color));
 
     .mls-panel-open & {
         display: block;
-        animation: mls-panel-in .16s ease-out;
-    }
-}
-
-@keyframes mls-panel-in {
-    from {
-        opacity: 0;
-        transform: translateX(-12px);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .mls-panel-open .mls-panel-body {
-        animation: none;
     }
 }
 
@@ -177,6 +238,7 @@ body .pagebuilder-stage-wrapper.stage-full-screen {
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
+    text-box-trim: trim-both;
     mask-image: ~"linear-gradient(to right, #000 calc(100% - 20px), transparent)";
 }
 
@@ -190,24 +252,38 @@ body .pagebuilder-stage-wrapper.stage-full-screen {
     }
 }
 
-// More specific than Magento's rule of its position, wherever its styles load
-.mls-tree-search {
+// The search of the open tab: Magento's for the elements, the tree's for the layers
+.mls-tree-search,
+.mls-elements-search {
     display: none;
-    .mls-show-layers & {
-        display: block;
-    }
+}
+.mls-show-layers .mls-tree-search,
+.mls-panel-open .mls-panel:not(.mls-show-layers) .mls-elements-search {
+    display: block;
 }
 
-.pagebuilder-panel-wrapper .pagebuilder-panel.mls-panel .search-content-types {
-    position: sticky;
-    top: 0;
-    z-index: 2;
+// More specific than Magento's rules of the panel's search
+.pagebuilder-panel-wrapper .pagebuilder-panel.mls-panel .mls-panel-head .search-content-types {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+
+    label {
+        left: 10px;
+    }
     input {
         box-sizing: border-box;
-        height: var(--mls-search-height, auto);
+        height: var(--mls-header-island-height);
+        padding: 0 30px 0 32px;
+        border: 0;
+        border-radius: var(--mls-header-island-radius);
+        background: ~"color-mix(in srgb, currentColor 9%, transparent)";
+        box-shadow: none;
+        color: inherit;
     }
     a.close {
         top: 50%;
+        right: 10px;
         transform: translateY(-50%);
     }
 }
@@ -488,6 +564,13 @@ body.mls-tree-dragging {
     }
 }
 
+.mls-tree-menu-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    touch-action: none;
+}
+
 .mls-tree-menu {
     position: fixed;
     z-index: 10000;
@@ -517,6 +600,13 @@ body.mls-tree-dragging {
         font-size: 13px;
         line-height: 18px;
         text-align: left;
+
+        // Items without an icon keep its space, so the labels line up
+        &::before {
+            content: '';
+            flex: none;
+            width: 16px;
+        }
 
         &:focus {
             outline: none;
