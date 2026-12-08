@@ -2,7 +2,7 @@
     "name": "melios/page-builder",
     "description": "Improvements for the built-in Magento PageBuilder module",
     "type": "magento2-module",
-    "version": "1.19.0",
+    "version": "1.20.0",
     "license": "MIT",
     "require": {
         "php": "^8.0",
