@@ -34,7 +34,7 @@
     --mls-search-height: var(--mls-header-height);
     --mls-tree-head-width: ~"calc(2 * 34px + 2px + 2 * var(--mls-header-island-inset) + 12px)"; // its own island inset
     --mls-tree-rail-padding: 20px 0;
-    --mls-tree-flyout-padding: 0 0 0 12px;
+    --mls-tree-flyout-padding: 0 0 0 4px;
     --mls-tree-panel-color: #111;
     --mls-tree-padding: 0 0 40px;
     --mls-tree-item-height: 28px;
@@ -238,6 +238,7 @@ body .pagebuilder-stage-wrapper.stage-full-screen {
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
+    text-box-trim: trim-both;
     mask-image: ~"linear-gradient(to right, #000 calc(100% - 20px), transparent)";
 }
 
