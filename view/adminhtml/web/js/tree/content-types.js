@@ -182,6 +182,18 @@ define([
         return text.replace(/\s+/g, ' ').trim().slice(0, PREVIEW_LENGTH);
     }
 
+    // Image or background of any type that has one, the mobile one on mobile when set
+    function thumbnail(contentType, viewport) {
+        var data = contentType.dataStore,
+            url = field => data.get(field)?.[0]?.url;
+
+        if (data.get('appearance') === 'html') {
+            return '';
+        }
+
+        return viewport === 'mobile' && url('mobile_image') || url('image') || url('background_image') || '';
+    }
+
     // Lowercased, for Layers search
     function searchText(contentType) {
         return fieldTexts(contentType).filter(Boolean).join(' ').toLowerCase();
@@ -229,6 +241,7 @@ define([
         hiddenViewports,
         hidden,
         preview,
+        thumbnail,
         searchText,
     };
 });

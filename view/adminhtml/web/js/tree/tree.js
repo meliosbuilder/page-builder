@@ -233,6 +233,7 @@ define([
                         preview: types.preview(contentType),
                         empty: types.empty(contentType),
                         icon: contentType.config.icon || '',
+                        thumb: types.thumbnail(contentType, viewport),
                         hidden,
                         dimmed: !!hidden || parentDimmed,
                         parent: false,
@@ -317,7 +318,7 @@ define([
     Tree.prototype.renderRow = function (row) {
         var el = document.createElement('div'),
             toggle = document.createElement('span'),
-            typeIcon = document.createElement('i'),
+            typeIcon = document.createElement(row.thumb ? 'img' : 'i'),
             label = document.createElement('span'),
             preview,
             empty;
@@ -337,7 +338,14 @@ define([
             el.setAttribute('aria-expanded', !row.collapsed);
         }
 
-        typeIcon.className = row.icon;
+        if (row.thumb) {
+            typeIcon.className = 'mls-tree-thumb';
+            typeIcon.src = row.thumb;
+            typeIcon.alt = '';
+            typeIcon.loading = 'lazy';
+        } else {
+            typeIcon.className = row.icon;
+        }
         label.className = 'mls-tree-label';
         label.textContent = row.label;
 
