@@ -10,7 +10,12 @@ class NotProtectedExtensionValidator extends NotProtectedExtension
     {
         $result = parent::getProtectedFileExtensions($store);
 
-        unset($result['svg']);
+        if (isset($result['svg'])) {
+            unset($result['svg']);
+        }
+        else if (in_array('svg', $result)) {
+            $result = array_diff($result, ['svg']);
+        }
 
         return $result;
     }
