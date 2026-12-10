@@ -1,6 +1,6 @@
 define([
     'underscore',
-    'text!Melios_PageBuilder/js/lib/toastify.css',
+    'text!Melios_PageBuilder/js/lib/toastify.min.css',
     'Melios_PageBuilder/js/lib/toastify'
 ], function (_, css) {
     'use strict';
