@@ -5,9 +5,10 @@ define([
     'uiRegistry',
     'Magento_PageBuilder/js/config',
     'Magento_PageBuilder/js/events',
+    'mage/utils/wrapper',
     'Melios_PageBuilder/js/instant-preview/top-modal-utils',
     'Melios_PageBuilder/js/mobile-overrides/utils',
-], function ($, _, ko, registry, Config, events, topModalUtils, mobileOverrides) {
+], function ($, _, ko, registry, Config, events, wrapper, topModalUtils, mobileOverrides) {
     'use strict';
 
     $('body').addClass('melios-instant-preview');
@@ -51,7 +52,7 @@ define([
     // Close form on pagebuilder exit
     events.on('stage:fullScreenModeChangeAfter', (data) => {
         if (!data.fullScreen) {
-            $('.pagebuilder_modal_form_pagebuilder_modal_form_modal._show button.close').click();
+            $('.pagebuilder_modal_form_pagebuilder_modal_form_modal._show:not(.mls-leaving) button.close').click();
         }
     });
 
@@ -144,6 +145,24 @@ define([
     });
 
     return function (target) {
+        target.prototype.toggleFullScreen = wrapper.wrapSuper(
+            target.prototype.toggleFullScreen,
+            function (args) {
+                var form = $('.pagebuilder_modal_form_pagebuilder_modal_form_modal._show');
+
+                if (args?.animate !== false && this.isFullScreen() && form.length) {
+                    form.addClass('mls-leaving');
+                    setTimeout(() => {
+                        form.find('button.close').click();
+                        form[0].offsetWidth;
+                        form.removeClass('mls-leaving');
+                    }, 350);
+                }
+
+                return this._super(args);
+            }
+        );
+
         return target;
     };
 });

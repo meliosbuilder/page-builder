@@ -78,6 +78,7 @@
                 left: @mls-dock-gutter;
                 width: var(--mls-slideout-width);
                 min-width: 0;
+                --mls-form-leave: ~"translateX(calc(-100% - @{mls-dock-gutter} * 2))";
 
                 > .ui-resizable-handle {
                     display: none !important; // the panel sets the width

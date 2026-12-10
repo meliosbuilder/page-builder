@@ -36,6 +36,21 @@
     }
 }
 
+.pagebuilder_modal_form_pagebuilder_modal_form_modal.mls-leaving {
+    animation: mls-form-leave .35s ease-in-out both;
+
+    &,
+    .modal-inner-wrap {
+        transition: none !important;
+    }
+}
+
+@keyframes mls-form-leave {
+    to {
+        transform: var(--mls-form-leave, translateX(100%));
+    }
+}
+
 body.melios-instant-preview {
     &:has(> .modals-wrapper .pagebuilder_modal_form_pagebuilder_modal_form_modal._show) {
         .pagebuilder-stage-wrapper.stage-full-screen {
