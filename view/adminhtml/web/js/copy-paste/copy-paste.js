@@ -123,8 +123,6 @@ define([
             data = serializer.unserialize(text);
 
         if (data) {
-            // Prevent inserting serialized data into inputs or contenteditable areas
-            // because it's not useful and will confuse non-technical users
             e.preventDefault();
 
             if (!require.defined('Melios_PageBuilderPro/js/copy-paste/copy-paste')) {

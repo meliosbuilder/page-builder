@@ -67,6 +67,7 @@ var config = {
                 'Melios_PageBuilder/js/instant-preview/page-builder-mixin': true,
                 // Tree
                 'Melios_PageBuilder/js/tree/page-builder-mixin': true,
+                'Melios_PageBuilder/js/mixins/page-builder-mixin': true,
             },
 
             'Magento_PageBuilder/js/form/element/conditions-loader': {
@@ -200,8 +201,6 @@ var config = {
         }
     },
     deps: [
-        'Melios_PageBuilder/js/copy-paste/copy-paste',
-        'Melios_PageBuilder/js/hotkeys/hotkeys',
-        'Melios_PageBuilder/js/tailwind/editor',
+        'Melios_PageBuilder/js/copy-paste/paste-guard',
     ]
 };

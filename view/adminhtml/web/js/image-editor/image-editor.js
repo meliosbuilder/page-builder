@@ -99,7 +99,7 @@ define([
                     case 'ArrowUp':
                     case 'ArrowRight':
                     case 'ArrowLeft':
-                        if (!require.defined('Melios_PageBuilderPro/js/copy-paste/copy-paste')) {
+                        if (!require.defined('Melios_PageBuilderPro/js/image-editor/image-editor-mixin')) {
                             require(['Melios_PageBuilder/js/utils/toast'], toast => {
                                 toast.show('Melios Page Builder Pro version is required for precise cropping.');
                             });
