@@ -111,6 +111,10 @@ var config = {
                 'Melios_PageBuilder/js/instant-preview/tinymceAdapter-mixin': true,
             },
 
+            'Magento_PageBuilder/js/form/element/image-uploader': {
+                // Pasted images: end of upload
+                'Melios_PageBuilder/js/copy-paste/image-uploader-mixin': true,
+            },
             'Magento_Ui/js/form/element/image-uploader': {
                 // Allow modern images upload
                 'Melios_PageBuilder/js/image-upload/image-uploader-mixin': true,

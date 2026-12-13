@@ -1,8 +1,14 @@
 define([
     'jquery',
-    'knockout'
-], function ($, ko) {
+    'knockout',
+    'Magento_PageBuilder/js/events'
+], function ($, ko, events) {
     'use strict';
+
+    // Safety net: an uploader that never ends (e.g. disabled) doesn't hold undo/redo forever
+    const UPLOAD_TIMEOUT = 60000;
+
+    var uploads = 0;
 
     function requireAsync(deps) {
         return new Promise(resolve => require(deps, (...modules) => resolve(modules)));
@@ -28,6 +34,24 @@ define([
 
     function getInput(contentType) {
         return $('#' + contentType.id).find('input[type="file"]')[0];
+    }
+
+    // Upload into the uploader of an item: resolves when it's done, the file saved or not (image-uploader-mixin.js)
+    function upload(item, input, file) {
+        var ns = 'melios-paste-image-' + ++uploads;
+
+        return new Promise(resolve => {
+            var timer = setTimeout(done, UPLOAD_TIMEOUT);
+
+            function done() {
+                clearTimeout(timer);
+                events.off(ns);
+                resolve();
+            }
+
+            events.on('image:' + item.id + ':uploadStop', done, ns);
+            setInputFiles(input, [file]);
+        });
     }
 
     // Wait for uploader of newly created item
@@ -56,9 +80,25 @@ define([
         return item;
     }
 
-    // Replace image in target item (if any), create new items for the rest
-    async function uploadItems(target, files) {
-        var index = target.index;
+    /**
+     * Replace image in target item (if any), create new items for the rest. done: called with the first item.
+     * Undo/redo history records it all as one step: melios:pasteImage:before and after (Pro).
+     */
+    async function uploadItems(target, files, done) {
+        var stageId = target.parent.stageId;
+
+        events.trigger('melios:pasteImage:before', { stageId });
+
+        try {
+            await createAndUpload(target, files, done);
+        } finally {
+            events.trigger('melios:pasteImage:after', { stageId });
+        }
+    }
+
+    async function createAndUpload(target, files, done) {
+        var index = target.index,
+            uploading = [];
 
         if (target.parentConfig) {
             target.parent = await createItem(target.parent, target.parentConfig, target.parent.children().length);
@@ -70,12 +110,15 @@ define([
 
             if (i === 0) {
                 $('#' + item.id)[0]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                done?.(item);
             }
 
             if (input) {
-                setInputFiles(input, [files[i]]);
+                uploading.push(upload(item, input, files[i]));
             }
         }
+
+        await Promise.all(uploading);
     }
 
     /**
@@ -138,12 +181,13 @@ define([
     }
 
     // Empty stage or no hovered element: append images wrapped into new row
-    function resolveStageTarget() {
+    function resolveStageTarget(root) {
         var el = $('.pagebuilder-wysiwyg-overlay._hover').add(
                 $('.pagebuilder-stage-wrapper.stage-full-screen').parent()
             ),
-            root = el.length ? ko.dataFor(el[0])?.pageBuilder?.stage?.rootContainer : null,
             contentTypes;
+
+        root = root || (el.length ? ko.dataFor(el[0])?.pageBuilder?.stage?.rootContainer : null);
 
         if (!root) {
             return;
@@ -163,9 +207,11 @@ define([
      * Upload images into opened media gallery, hovered element, or the end of the stage
      *
      * @param {File[]} files
+     * @param {{target: Object, done: Function}} [options] target: content type to use instead of the hovered one
+     *      (Live mode), the root container to append to the stage; done: called with the first uploaded item
      * @returns {Boolean} false if there is no target
      */
-    return function (files) {
+    return function (files, options = {}) {
         var el, preview, target, fileUploadInput;
 
         // search for opened gallery
@@ -179,12 +225,19 @@ define([
             return true;
         }
 
-        // get hovered element
-        el = $('.pagebuilder-content-type-active');
-        preview = el.length ? ko.dataFor(el[0]) : null;
-        target = preview?.contentType ? resolveItemsTarget(preview) : resolveStageTarget();
+        if (options.target) {
+            target = options.target.parentContentType ?
+                resolveItemsTarget(options.target.preview) :
+                resolveStageTarget(options.target);
+        } else {
+            // get hovered element
+            el = $('.pagebuilder-content-type-active');
+            preview = el.length ? ko.dataFor(el[0]) : null;
+            target = preview?.contentType ? resolveItemsTarget(preview) : resolveStageTarget();
+        }
+
         if (target) {
-            uploadItems(target, files);
+            uploadItems(target, files, options.done);
             return true;
         }
 
