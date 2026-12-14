@@ -7,7 +7,8 @@ define([
         if (event.target.isContentEditable &&
             document.activeElement === event.target ||
             document.activeElement?.isContentEditable ||
-            document.activeElement?.contentDocument?.activeElement?.isContentEditable
+            document.activeElement?.contentDocument?.activeElement?.isContentEditable ||
+            $('.tox-fullscreen, .tox-dialog').length
         ) {
             return false;
         }
