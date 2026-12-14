@@ -24,6 +24,10 @@
     // reset .tox :not(svg):not(rect) styles
     @import (multiple) '_codemirror.less';
 
+    &.tox-fullscreen {
+        border-radius: 0;
+    }
+
     &:has(.CodeMirror) {
         .tox-form {
             height: 100%;
