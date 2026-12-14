@@ -5,8 +5,9 @@ define([
     'mage/translate',
     'Magento_MediaGalleryUi/js/image/image-actions',
     'Magento_Ui/js/modal/prompt',
+    'Magento_Ui/js/modal/confirm',
     'Magento_PageBuilder/js/config'
-], function ($, ko, _, $t, ImageActions, prompt, Config) {
+], function ($, ko, _, $t, ImageActions, prompt, confirm, Config) {
     'use strict';
 
     var bgWatchers = new WeakMap();
@@ -21,48 +22,35 @@ define([
 
     return ImageActions.extend({
         defaults: {
+            template: 'Melios_PageBuilder/image-editor/actions',
             meliosImageEditorName: 'meliosImageEditor',
+            editor: null,
             modules: {
                 meliosEditor: '${ $.meliosImageEditorName }',
             },
         },
 
-        meliosSetCanvasSize: async function () {
-            try {
-                var { width, height } = await this.promptSize($t('Enter canvas size'), {
-                    width: this.meliosEditor().imageWidth(),
-                    height: this.meliosEditor().imageHeight(),
-                });
-            } catch (e) {
-                return;
-            }
+        initialize: function () {
+            this._super();
+            this.meliosEditor(editor => this.editor(editor));
 
-            this.meliosEditor().setCanvasSize(width, height);
+            return this;
         },
 
-        meliosSetImageSize: async function () {
-            try {
-                var { width, height } = await this.promptSize($t('Enter image size'), {
-                    width: this.meliosEditor().imageWidth(),
-                    height: this.meliosEditor().imageHeight(),
-                });
-            } catch (e) {
-                return;
-            }
-
-            this.meliosEditor().setImageSize(width, height);
+        initObservable: function () {
+            return this._super().observe(['editor']);
         },
 
-        promptSize: async function(title, defaults) {
-            return new Promise((resolve, reject) => {
-                require(['Melios_PageBuilder/js/image-editor/prompt-size'], promptSize => {
-                    promptSize({
-                        title,
-                        defaults,
-                        resolve,
-                        reject
-                    });
-                });
+        meliosCancel: function () {
+            if (!this.meliosEditor().canUndo()) {
+                return this.closeModal();
+            }
+
+            confirm({
+                content: $t('Discard unsaved changes to this image?'),
+                actions: {
+                    confirm: () => this.closeModal()
+                }
             });
         },
 
@@ -95,10 +83,7 @@ define([
         meliosSave: async function (imageName) {
             var editor = this.meliosEditor(),
                 isNewImage = !!imageName,
-                originalSize = editor.getFileSize(),
-                quality = [0.92, 0.85, 0.8],
-                tries = 0,
-                ext, type, done;
+                ext, type;
 
             if (imageName && imageName.includes('.')) {
                 var maybeExt = imageName.split('.').at(-1);
@@ -114,31 +99,14 @@ define([
                 ext = 'webp';
                 imageName = imageName.replace(/\.svg$/, '.webp');
             }
-            type = 'image/' + ext.replace('jpg', 'jpeg');
-
-            // cropperjs bugfix: make sure that the canvas size is same as shown in panel
-            await editor.setCanvasSize(editor.imageWidth(), editor.imageHeight());
-
-            var canvas = (await editor.getCropper()).getCroppedCanvas();
+            type = editor.getOutputType(ext);
 
             if (!imageName.toLowerCase().endsWith('.' + ext)) {
                 imageName += '.' + ext;
             }
 
             $('body').trigger('processStart');
-            do {
-                done = await new Promise(resolve => {
-                    canvas.toBlob(blob => {
-                        if (blob.size <= originalSize || !quality[tries + 1]) {
-                            this.triggerFileSubmit(blob, imageName, isNewImage);
-                            resolve(true);
-                        } else {
-                            resolve(false);
-                        }
-                    }, type, quality[tries]);
-                });
-                tries++;
-            } while (!done);
+            this.triggerFileSubmit(await editor.encode(await editor.getOutputCanvas(), type), imageName, isNewImage);
         },
 
         triggerFileSubmit: function (blob, imageName, isNewImage) {

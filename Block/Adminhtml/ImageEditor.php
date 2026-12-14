@@ -59,25 +59,13 @@ class ImageEditor extends Template
         $actions = [
             [
                 'title' => __('Cancel'),
-                'handler' => 'closeModal',
+                'handler' => 'meliosCancel',
                 'name' => 'cancel',
                 'classes' => 'action-default scalable cancel action-quaternary'
             ]
         ];
 
         if ($this->authorization->isAllowed('Magento_MediaGalleryUiApi::edit_assets')) {
-            $actions[] = [
-                'title' => __('Canvas size'),
-                'handler' => 'meliosSetCanvasSize',
-                'name' => 'set_canvas_size',
-                'classes' => 'action-default scalable canvas-size action-quaternary'
-            ];
-            $actions[] = [
-                'title' => __('Image size'),
-                'handler' => 'meliosSetImageSize',
-                'name' => 'set_image_size',
-                'classes' => 'action-default scalable image-size action-quaternary'
-            ];
             $actions[] = [
                 'title' => __('Save As...'),
                 'handler' => 'meliosSaveImageAs',

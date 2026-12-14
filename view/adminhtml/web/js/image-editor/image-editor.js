@@ -2,61 +2,203 @@ define([
     'jquery',
     'knockout',
     'underscore',
+    'mage/translate',
     'uiRegistry',
     'Magento_MediaGalleryUi/js/image/image-details',
-    'Melios_PageBuilder/js/utils/can-use-hotkeys'
-], function ($, ko, _, uiRegistry, ImageDetails, canUseHotkeys) {
+    'Melios_PageBuilder/js/utils/can-use-hotkeys',
+    'Melios_PageBuilder/js/utils/scrub'
+], function ($, ko, _, $t, uiRegistry, ImageDetails, canUseHotkeys, scrub) {
     'use strict';
+
+    var isMac = /Mac|iP(hone|ad)/.test(navigator.platform),
+        ratios = [
+            { key: 'free', label: $t('Freeform') },
+            { key: 'original', label: $t('Original') },
+            { key: 'square', label: $t('Square'), value: 1 },
+            { key: '3:2', value: 3 / 2 },
+            { key: '4:3', value: 4 / 3 },
+            { key: '16:9', value: 16 / 9 }
+        ];
+
+    function historyStep(e) {
+        var key;
+
+        if (!(e.metaKey || e.ctrlKey) || e.altKey || !e.key) {
+            return;
+        }
+
+        key = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : (e.code || '').replace('Key', '').toLowerCase();
+
+        if (key === 'z') {
+            return e.shiftKey ? 'redo' : 'undo';
+        }
+
+        if (key === 'y' && !isMac && !e.shiftKey) {
+            return 'redo';
+        }
+    }
+
+    function drawCanvas(width, height, draw) {
+        var canvas = document.createElement('canvas');
+
+        canvas.width = width;
+        canvas.height = height;
+        draw(canvas.getContext('2d'));
+
+        return canvas;
+    }
+
+    function toBlob(canvas, type, quality) {
+        return new Promise(resolve => canvas.toBlob(resolve, type, quality));
+    }
+
+    function formatBytes(bytes) {
+        return bytes < 1048576 ? Math.max(1, Math.round(bytes / 1024)) + ' KB' : (bytes / 1048576).toFixed(1) + ' MB';
+    }
 
     return ImageDetails.extend({
         defaults: {
-            template: 'Melios_PageBuilder/image-editor/image-info',
+            template: 'Melios_PageBuilder/image-editor/panel',
             target: '#melios-image-editor-canvas',
+            undoTitle: $t('Undo') + (isMac ? ' (⌘Z)' : ' (Ctrl+Z)'),
+            redoTitle: $t('Redo') + (isMac ? ' (⇧⌘Z)' : ' (Ctrl+Y)'),
+            history: [],
+            historyIndex: 0,
+            section: 'crop',
+            ratio: 'free',
+            portrait: false,
+            straighten: 0,
+            zoom: 1,
+            cropChanged: false,
+            naturalWidth: 0,
+            naturalHeight: 0,
+            resizeMode: 'scale',
+            resizeWidth: 0,
+            resizeHeight: 0,
+            resizeLocked: true,
+            outputSize: null,
         },
 
         initObservable: function () {
             this._super()
                 .observe([
                     'imageWidth',
-                    'imageHeight'
+                    'imageHeight',
+                    'history',
+                    'historyIndex',
+                    'section',
+                    'ratio',
+                    'portrait',
+                    'straighten',
+                    'zoom',
+                    'cropChanged',
+                    'naturalWidth',
+                    'naturalHeight',
+                    'resizeMode',
+                    'resizeWidth',
+                    'resizeHeight',
+                    'resizeLocked',
+                    'outputSize'
                 ]);
 
-            $(document).on('ready', this.target, async () => {
-                var data = (await this.getCropper()).getImageData();
+            this.canUndo = ko.pureComputed(() => this.historyIndex() > 0);
+            this.canRedo = ko.pureComputed(() => this.historyIndex() < this.history().length - 1);
+            this.outputSizeLabel = ko.pureComputed(() => this.outputSize() ? formatBytes(this.outputSize()) : '…');
+            ko.pureComputed(() => this.history()[this.historyIndex()]).subscribe(this.updateOutputSize, this);
 
-                this.imageWidth(data.naturalWidth);
-                this.imageHeight(data.naturalHeight);
+            this.ratioOptions = ko.pureComputed(() => ratios.map(ratio => {
+                var value = this.ratioValue(ratio),
+                    width = value && Math.min(this.naturalWidth(), Math.round(this.naturalHeight() * value)),
+                    icon = !value ? [16, 16] : value > 1 ? [18, 18 / value] : [18 * value, 18];
+
+                return {
+                    key: ratio.key,
+                    label: ratio.label || (this.portrait() ? ratio.key.split(':').reverse().join(':') : ratio.key),
+                    size: value ? width + '×' + Math.round(width / value) : '',
+                    free: !value,
+                    iconStyle: { width: icon[0] + 'px', height: icon[1] + 'px' }
+                };
+            }));
+            this.aspectRatio = ko.pureComputed(() => this.ratioValue(_.findWhere(ratios, { key: this.ratio() })));
+            this.aspectRatio.subscribe(value => {
+                this.getCropper().then(cropper => cropper.setAspectRatio(value));
+            });
+
+            this.straightenLabel = ko.pureComputed(() => +this.straighten() + '°');
+            this.zoomLevel = ko.pureComputed({
+                read: () => Math.log2(this.zoom()),
+                write: value => this.zoom(Math.abs(value) < 0.1 ? 1 : 2 ** +value)
+            });
+            this.zoomLabel = ko.pureComputed(() => Math.round(this.zoom() * 100) + '%');
+            this.straighten.subscribe(this.updateView, this);
+            this.zoom.subscribe(this.updateView, this);
+
+            this.resizeWidthField = this.resizeField('resizeWidth', 'resizeHeight', () => {
+                return this.imageHeight() / this.imageWidth();
+            });
+            this.resizeHeightField = this.resizeField('resizeHeight', 'resizeWidth', () => {
+                return this.imageWidth() / this.imageHeight();
+            });
+            this.canResize = ko.pureComputed(() => {
+                var width = this.resizeWidth(),
+                    height = this.resizeHeight();
+
+                return Number.isInteger(width) && Number.isInteger(height) && width > 0 && height > 0 &&
+                    (width !== this.imageWidth() || height !== this.imageHeight());
+            });
+
+            $(document).on('ready', this.target, async () => {
+                var cropper = await this.getCropper(),
+                    image = cropper.getImageData();
+
+                this.naturalWidth(image.naturalWidth);
+                this.naturalHeight(image.naturalHeight);
+                this.imageWidth(image.naturalWidth);
+                this.imageHeight(image.naturalHeight);
+                this.fitRatio = cropper.getCanvasData().width / image.naturalWidth;
+                this.straighten(0);
+                this.zoom(1);
+                cropper.setAspectRatio(this.aspectRatio());
+                this.seedResize();
             });
             $(document).on('crop', this.target, async () => {
                 var cropper = await this.getCropper(),
-                    data = cropper.getData(true);
+                    image = cropper.getImageData(),
+                    data = cropper.getData(true),
+                    width = data.width || image.naturalWidth,
+                    height = data.height || image.naturalHeight;
 
-                if (!data.width) {
-                    data = {
-                        width: cropper.getImageData().naturalWidth,
-                        height: cropper.getImageData().naturalHeight,
-                    };
-                }
-
-                this.imageWidth(data.width);
-                this.imageHeight(data.height);
+                this.imageWidth(width);
+                this.imageHeight(height);
+                this.cropChanged(!!(data.x || data.y || data.rotate) ||
+                    width !== image.naturalWidth ||
+                    height !== image.naturalHeight);
             });
 
             $(document).on('keydown', (e) => {
-                if (!this.isActive() || !canUseHotkeys(e)) {
+                var step = historyStep(e),
+                    modal;
+
+                if (!this.isActive() || !canUseHotkeys(e, step && '[type="range"]')) {
                     return;
                 }
 
-                var modals = $('.modals-wrapper > ._show').sort((a, b) => {
+                modal = $('.modals-wrapper > ._show').sort((a, b) => {
                     return b.style.zIndex - a.style.zIndex;
-                });
+                })[0];
 
-                if (!modals.first().hasClass('melios-image-editor')) {
+                if (!$(modal).hasClass('melios-image-editor')) {
+                    return;
+                }
+
+                if (step) {
+                    e.preventDefault();
+                    this[step]();
                     return;
                 }
 
                 if (e.code === 'Escape' &&
-                    e.target && !modals[0].contains(e.target) && !e.target.contains(modals[0])
+                    e.target && !modal.contains(e.target) && !e.target.contains(modal)
                 ) {
                     return;
                 }
@@ -68,18 +210,12 @@ define([
 
                     case 'Enter':
                     case 'NumpadEnter':
-                        e.preventDefault();
-                        this.getCropper().then(cropper => {
-                            if (!cropper.getCropBoxData()?.width) {
-                                return;
-                            }
+                        if ($(e.target).is('button, a') || !this.cropChanged()) {
+                            break;
+                        }
 
-                            $('body').trigger('processStart');
-                            cropper.getCroppedCanvas().toBlob(async blob => {
-                                this.setBlob(blob);
-                                $('body').trigger('processStop');
-                            });
-                        });
+                        e.preventDefault();
+                        this.applyCrop();
                         break;
 
                     case 'KeyA':
@@ -162,6 +298,12 @@ define([
                 return;
             }
 
+            this.history([]);
+            this.historyIndex(0);
+            this.section('crop');
+            this.ratio('free');
+            this.portrait(false);
+
             $(this.target).css('opacity', 0);
             modalElement.modal('openModal');
 
@@ -173,6 +315,7 @@ define([
                 $(this.target).css('opacity', '');
                 this.image().content_type = type.split('/').at(-1).replace('jpeg', 'jpg');
                 this.image().melios_size = blob.size;
+                this.history([blob]);
                 this.setBlob(blob);
             })();
         },
@@ -191,55 +334,205 @@ define([
             });
         },
 
-        setCanvasSize: async function (width, height) {
-            var oldCanvas = (await this.getCropper()).getCroppedCanvas(),
-                resizedCanvas = document.createElement('canvas'),
-                ctx = resizedCanvas.getContext('2d');
+        commit: function (blob) {
+            if (this.busy) {
+                return;
+            }
 
-            $('body').trigger('processStart');
+            this.history.splice(this.historyIndex() + 1, Infinity, blob);
 
-            resizedCanvas.width = width;
-            resizedCanvas.height = height;
+            return this.show(this.historyIndex() + 1);
+        },
 
-            ctx.fillStyle = '#fff';
-            ctx.fillRect(0, 0, width, height);
-            ctx.drawImage(
-                oldCanvas,
-                (resizedCanvas.width - oldCanvas.width) / 2,
-                (resizedCanvas.height - oldCanvas.height) / 2
-            );
+        undo: function () {
+            return this.canUndo() && this.show(this.historyIndex() - 1);
+        },
 
-            return new Promise(resolve => {
-                resizedCanvas.toBlob(async blob => {
-                    await this.setBlob(blob);
-                    $('body').trigger('processStop');
-                    resolve();
-                });
+        redo: function () {
+            return this.canRedo() && this.show(this.historyIndex() + 1);
+        },
+
+        show: async function (index) {
+            if (this.busy) {
+                return;
+            }
+
+            this.busy = true;
+            this.historyIndex(index);
+
+            try {
+                await this.setBlob(this.history()[index]);
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        applyCrop: async function () {
+            return this.commit(await toBlob((await this.getCropper()).getCroppedCanvas()));
+        },
+
+        rotate: function (degrees) {
+            return this.transform((ctx, image) => {
+                ctx.translate(ctx.canvas.width / 2, ctx.canvas.height / 2);
+                ctx.rotate(degrees * Math.PI / 180);
+                ctx.drawImage(image, -image.width / 2, -image.height / 2);
+            }, true);
+        },
+
+        flip: function (axis) {
+            return this.transform((ctx, image) => {
+                ctx.translate(axis === 'x' ? image.width : 0, axis === 'y' ? image.height : 0);
+                ctx.scale(axis === 'x' ? -1 : 1, axis === 'y' ? -1 : 1);
+                ctx.drawImage(image, 0, 0);
             });
         },
 
+        transform: async function (draw, swapSides) {
+            var image = await createImageBitmap(this.history()[this.historyIndex()]);
+
+            return this.commit(await toBlob(drawCanvas(
+                swapSides ? image.height : image.width,
+                swapSides ? image.width : image.height,
+                ctx => draw(ctx, image)
+            )));
+        },
+
+        updateView: async function () {
+            var cropper = await this.getCropper(),
+                degrees = +this.straighten(),
+                angle = Math.abs(degrees) * Math.PI / 180,
+                image = cropper.getImageData(),
+                sides = image.naturalWidth / image.naturalHeight;
+
+            cropper.rotateTo(degrees);
+            cropper.scale(Math.cos(angle) + Math.sin(angle) * Math.max(sides, 1 / sides));
+            cropper.zoomTo(this.fitRatio * this.zoom());
+        },
+
+        ratioValue: function (ratio) {
+            if (ratio.key === 'original') {
+                return this.naturalWidth() / this.naturalHeight();
+            }
+
+            if (!ratio.value) {
+                return NaN;
+            }
+
+            return this.portrait() ? 1 / ratio.value : ratio.value;
+        },
+
+        zoomBy: function (step) {
+            this.zoomLevel(Math.min(2, Math.max(-2, this.zoomLevel() + step)));
+        },
+
+        toggleSection: function (name) {
+            this.section(this.section() === name ? null : name);
+
+            if (name === 'resize') {
+                this.seedResize();
+            }
+        },
+
+        resizeField: function (own, other, ratio) {
+            return ko.pureComputed({
+                read: this[own],
+                write: value => {
+                    this[own](+value);
+
+                    if (this.resizeLocked()) {
+                        this[other](Math.round(value * ratio()));
+                    }
+                }
+            });
+        },
+
+        scrubSize: function (name, data, event) {
+            var start = this[name]() || 0;
+
+            scrub(event.currentTarget, event, delta => this[name + 'Field'](Math.max(1, start + delta)));
+        },
+
+        seedResize: function () {
+            this.resizeWidth(this.imageWidth());
+            this.resizeHeight(this.imageHeight());
+        },
+
+        applyResize: function () {
+            if (!this.canResize()) {
+                return;
+            }
+
+            if (this.resizeMode() === 'scale') {
+                return this.setImageSize(this.resizeWidth(), this.resizeHeight());
+            }
+
+            return this.setCanvasSize(this.resizeWidth(), this.resizeHeight());
+        },
+
+        setCanvasSize: async function (width, height) {
+            var source = (await this.getCropper()).getCroppedCanvas();
+
+            return this.commit(await toBlob(drawCanvas(width, height, ctx => {
+                ctx.drawImage(source, (width - source.width) / 2, (height - source.height) / 2);
+            })));
+        },
+
         setImageSize: async function (width, height) {
-            var oldCanvas = (await this.getCropper()).getCroppedCanvas(),
-                resizedCanvas = document.createElement('canvas');
+            var source = (await this.getCropper()).getCroppedCanvas();
 
-            $('body').trigger('processStart');
+            return this.commit(await toBlob(drawCanvas(width, height, ctx => {
+                ctx.drawImage(source, 0, 0, width, height);
+            })));
+        },
 
-            resizedCanvas.width = width;
-            resizedCanvas.height = height;
-            resizedCanvas.getContext('2d').drawImage(
-                oldCanvas,
-                0,
-                0,
-                resizedCanvas.width,
-                resizedCanvas.height
-            );
+        getOutputType: function (ext) {
+            return 'image/' + (ext === 'svg' ? 'webp' : ext).replace('jpg', 'jpeg');
+        },
 
-            return new Promise(resolve => {
-                resizedCanvas.toBlob(async blob => {
-                    await this.setBlob(blob);
-                    $('body').trigger('processStop');
-                    resolve();
-                });
+        encode: async function (source, type) {
+            var canvas = drawCanvas(source.width, source.height, ctx => {
+                    if (type === 'image/jpeg') {
+                        ctx.fillStyle = '#fff';
+                        ctx.fillRect(0, 0, source.width, source.height);
+                    }
+
+                    ctx.drawImage(source, 0, 0);
+                }),
+                blob;
+
+            for (const quality of [0.92, 0.85, 0.8]) {
+                blob = await toBlob(canvas, type, quality);
+
+                if (blob.size <= this.getFileSize()) {
+                    break;
+                }
+            }
+
+            return blob;
+        },
+
+        updateOutputSize: async function (blob) {
+            var current = blob;
+
+            if (!blob || !this.historyIndex()) {
+                return this.outputSize(blob ? this.getFileSize() : null);
+            }
+
+            this.outputSize(null);
+            blob = await this.encode(await createImageBitmap(blob), this.getOutputType(this.getFileExt() || 'webp'));
+
+            if (current === this.history()[this.historyIndex()]) {
+                this.outputSize(blob.size);
+            }
+        },
+
+        getOutputCanvas: async function () {
+            var source = (await this.getCropper()).getCroppedCanvas(),
+                width = this.imageWidth(),
+                height = this.imageHeight();
+
+            return drawCanvas(width, height, ctx => {
+                ctx.drawImage(source, (width - source.width) / 2, (height - source.height) / 2);
             });
         },
 
@@ -283,8 +576,15 @@ define([
                 });
                 this.uppy.use(Uppy.ImageEditor, {
                     actions: {
+                        revert: false,
+                        rotate: false,
+                        granularRotate: false,
+                        flip: false,
                         zoomIn: false,
                         zoomOut: false,
+                        cropSquare: false,
+                        cropWidescreen: false,
+                        cropWidescreenVertical: false,
                     },
                     cropperOptions: {
                         zoomOnWheel: false,
