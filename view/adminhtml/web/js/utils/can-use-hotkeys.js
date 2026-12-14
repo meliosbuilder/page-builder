@@ -6,7 +6,8 @@ define([
     return function (event, allowedInputs) {
         if (event.target.isContentEditable &&
             document.activeElement === event.target ||
-            document.activeElement?.isContentEditable
+            document.activeElement?.isContentEditable ||
+            document.activeElement?.contentDocument?.activeElement?.isContentEditable
         ) {
             return false;
         }
