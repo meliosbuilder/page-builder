@@ -5,8 +5,9 @@ define([
     'mage/translate',
     'mage/utils/wrapper',
     'Melios_PageBuilder/js/utils/toast',
-    'Melios_PageBuilder/js/utils/release-pagebuilder-locks'
-], function ($, ko, uiRegistry, $t, wrapper, toast, releasePagebuilderLocks) {
+    'Melios_PageBuilder/js/utils/release-pagebuilder-locks',
+    'Melios_PageBuilder/js/utils/wait-for'
+], function ($, ko, uiRegistry, $t, wrapper, toast, releasePagebuilderLocks, waitFor) {
     'use strict';
 
     function notifyWithBanner(text) {
@@ -109,7 +110,11 @@ define([
     function updateTopPanel(pagebuilder) {
         var panel = $(pagebuilder.panel.element).parent().find('.pagebuilder-header');
 
-        if (!panel.length || panel.find('.mls-actions').length) {
+        if (!panel.length) {
+            return false;
+        }
+
+        if (panel.find('.mls-actions').length) {
             return;
         }
 
@@ -128,9 +133,9 @@ define([
         target.prototype.initListeners = wrapper.wrapSuper(
             target.prototype.initListeners,
             function () {
-                this.isSnapshot.subscribe(flag => {
-                    if (!flag) {
-                        setTimeout(() => updateTopPanel(this), 100);
+                this.isFullScreen.subscribe(flag => {
+                    if (flag) {
+                        waitFor(() => updateTopPanel(this));
                     }
                 });
 

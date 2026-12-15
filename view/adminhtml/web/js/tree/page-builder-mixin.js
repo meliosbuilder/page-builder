@@ -1,25 +1,29 @@
 define([
-    'mage/utils/wrapper'
-], function (wrapper) {
+    'mage/utils/wrapper',
+    'Melios_PageBuilder/js/utils/wait-for'
+], function (wrapper, waitFor) {
     'use strict';
 
     return function (target) {
         target.prototype.initListeners = wrapper.wrapSuper(
             target.prototype.initListeners,
             function () {
-                var loaded = this.snapshot && new Promise(resolve => require([
-                    'Melios_PageBuilder/js/tree/panel'
-                ], resolve));
+                var loaded;
 
-                this.isSnapshot.subscribe(flag => {
-                    if (flag || !loaded) {
+                this.isFullScreen.subscribe(flag => {
+                    if (!flag) {
                         return;
                     }
 
-                    setTimeout(() => loaded.then(Panel => {
+                    loaded = loaded || new Promise(resolve => require([
+                        'Melios_PageBuilder/js/tree/panel'
+                    ], resolve));
+
+                    loaded.then(Panel => waitFor(() => {
                         this.leftPanel = this.leftPanel || new Panel(this);
-                        this.leftPanel.mount();
-                    }), 100);
+
+                        return this.leftPanel.mount();
+                    }));
                 });
 
                 return this._super();

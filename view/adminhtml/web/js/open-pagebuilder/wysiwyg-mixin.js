@@ -1,7 +1,8 @@
 define([
     'Magento_Ui/js/lib/view/utils/async',
+    'ko',
     'Melios_PageBuilder/js/utils/can-use-hotkeys'
-], function ($, canUseHotkeys) {
+], function ($, ko, canUseHotkeys) {
     'use strict';
 
     function openAllParents(cmp) {
@@ -37,7 +38,7 @@ define([
                         return;
                     }
 
-                    if (this.pageBuilder.isFullScreen()) {
+                    if (this.pageBuilder && this.pageBuilder.isFullScreen()) {
                         return $('.pagebuilder-stage-wrapper.stage-full-screen .icon-pagebuilder-fullscreen-exit').click();
                     }
 
@@ -49,20 +50,23 @@ define([
                         return;
                     }
 
-                    this.pageBuilder.stage.afterRenderDeferred.promise.then(() => {
+                    var clickOnce = (selector, match = () => true) => {
                         var ran = false;
                         $(document.activeElement).blur();
-                        $.async({
-                            component: this,
-                            selector: this.overlaySelector
-                        }, el => {
-                            if (!ran) {
+                        $.async({ component: this, selector }, el => {
+                            if (!ran && match(el)) {
                                 $(el).click();
                                 ran = true;
                             }
                         });
-                        // this.pageBuilderEditButtonClick(this, e);
-                    });
+                    };
+
+                    if (this.wysiwygConfigData().pagebuilder_content_snapshot) {
+                        this.pageBuilder.stage.afterRenderDeferred.promise.then(() => clickOnce(this.overlaySelector));
+                    } else {
+                        // Overlay is rendered in snapshot mode only, otherwise use "Edit with Page Builder" button
+                        clickOnce('button', el => ko.dataFor(el) === this);
+                    }
 
                     openAllParents(this);
                 });

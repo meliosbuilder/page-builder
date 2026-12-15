@@ -1,8 +1,9 @@
 define([
     'jquery',
     'ko',
-    'mage/utils/wrapper'
-], function ($, ko, wrapper) {
+    'mage/utils/wrapper',
+    'Melios_PageBuilder/js/utils/wait-for'
+], function ($, ko, wrapper, waitFor) {
     'use strict';
 
     $(document).on('click', '.spotlight-show', e => {
@@ -14,7 +15,11 @@ define([
     function addButtons(pagebuilder) {
         var panel = $(pagebuilder.panel.element).parent().find('.pagebuilder-header');
 
-        if (!panel.length || panel.find('.spotlight-buttons').length) {
+        if (!panel.length) {
+            return false;
+        }
+
+        if (panel.find('.spotlight-buttons').length) {
             return;
         }
 
@@ -32,14 +37,12 @@ define([
         target.prototype.initListeners = wrapper.wrapSuper(
             target.prototype.initListeners,
             function () {
-                this.isSnapshot.subscribe(flag => {
-                    if (flag) {
+                this.isFullScreen.subscribe(flag => {
+                    if (!flag) {
                         return;
                     }
 
-                    setTimeout(() => {
-                        addButtons(this);
-                    }, 100);
+                    waitFor(() => addButtons(this));
                 });
 
                 return this._super();
