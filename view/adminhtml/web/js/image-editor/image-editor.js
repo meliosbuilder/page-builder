@@ -571,7 +571,7 @@ define([
                     inline: true,
                     target: this.target,
                     width: '100%',
-                    height: 'calc(100vh - 135px)',
+                    height: 'calc(100vh - 95px)',
                     disableStatusBar: true,
                 });
                 this.uppy.use(Uppy.ImageEditor, {
