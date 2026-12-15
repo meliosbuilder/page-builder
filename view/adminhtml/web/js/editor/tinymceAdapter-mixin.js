@@ -1,10 +1,9 @@
 define([
     'jquery',
-    'mage/utils/wrapper'
-], function ($, wrapper) {
+    'mage/utils/wrapper',
+    'Melios_PageBuilder/js/utils/wait-for'
+], function ($, wrapper, waitFor) {
     'use strict';
-
-    var timer;
 
     function initEditor(textarea) {
         if ($(textarea).nextAll('.CodeMirror').length) {
@@ -28,18 +27,6 @@ define([
         });
     }
 
-    function waitForTextareaAndInitEditor(selector) {
-        var el = $(selector)[0];
-
-        clearTimeout(timer);
-
-        if (el) {
-            return initEditor(el);
-        }
-
-        timer = setTimeout(() => waitForTextareaAndInitEditor(selector), 200);
-    }
-
     return function (target) {
         target.getSettings = wrapper.wrap(target.getSettings, function(o) {
             var settings = o();
@@ -48,7 +35,7 @@ define([
                 o(editor);
                 editor.on('ExecCommand', (e) => {
                     if (!e.isDefaultPrevented() && e.command === 'mceCodeEditor') {
-                        waitForTextareaAndInitEditor('.tox-textarea');
+                        waitFor(() => $('.tox-textarea')[0] || false).then(el => el && initEditor(el));
                     }
                 });
             });
