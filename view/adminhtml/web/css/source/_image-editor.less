@@ -91,8 +91,7 @@
     .mls-ie-label,
     .mls-ie-value,
     .mls-ie-file-size,
-    .mls-ie-note,
-    .mls-ie-chips > * {
+    .mls-ie-note {
         color: #6b6b6b;
         font-size: 1.2rem;
         font-variant-numeric: tabular-nums;
@@ -303,18 +302,31 @@
     border-radius: 4px;
 }
 .mls-ie-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
     > * {
-        padding: 4px 10px;
+        position: relative;
+        display: flex;
+        align-items: center;
+        padding: 8px 24px 8px 10px;
         border: 1px solid #e3e3e3;
-        border-radius: 14px;
-        background: none;
+        border-radius: 8px;
+        background: #fff;
+        color: #303030;
+        font-size: 1.2rem;
+        font-weight: 600;
+        line-height: 1.35;
+        text-align: left;
     }
     > button:hover:not(:disabled) {
         border-color: #adadad;
-        color: #303030;
+    }
+    .mls-ie-instant {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        color: #eb5202;
     }
 }
 .mls-ie-pro {

@@ -2,7 +2,10 @@
     attr: { placeholder: $t('e.g. Put the product on a concrete floor with soft window light'), 'aria-label': $t('Describe the change') }
 "></textarea>
 <div class="mls-ie-chips" aria-hidden="true">
-    <span data-bind="i18n: 'Remove background'"></span>
+    <span>
+        <!-- ko i18n: 'Remove background' --><!-- /ko -->
+        <svg class="mls-ie-instant" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
+    </span>
     <span data-bind="i18n: 'Studio background'"></span>
     <span data-bind="i18n: 'Fill empty edges'"></span>
     <span data-bind="i18n: 'Remove objects'"></span>
