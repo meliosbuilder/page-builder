@@ -1,7 +1,9 @@
 define([
     'Magento_Ui/js/lib/view/utils/async',
-    'Melios_PageBuilder/js/utils/can-use-hotkeys'
-], function ($, canUseHotkeys) {
+    'ko',
+    'Melios_PageBuilder/js/utils/can-use-hotkeys',
+    'Melios_PageBuilder/js/utils/wait-for'
+], function ($, ko, canUseHotkeys, waitFor) {
     'use strict';
 
     function openAllParents(cmp) {
@@ -37,7 +39,7 @@ define([
                         return;
                     }
 
-                    if (this.pageBuilder.isFullScreen()) {
+                    if (this.pageBuilder && this.pageBuilder.isFullScreen()) {
                         return $('.pagebuilder-stage-wrapper.stage-full-screen .icon-pagebuilder-fullscreen-exit').click();
                     }
 
@@ -49,20 +51,30 @@ define([
                         return;
                     }
 
-                    this.pageBuilder.stage.afterRenderDeferred.promise.then(() => {
+                    var loader = setTimeout(() => $('body').trigger('processStart'), 160);
+                    waitFor(() => !!this.pageBuilder && this.pageBuilder.isFullScreen() && !this.loading(), 10000)
+                        .then(() => {
+                            clearTimeout(loader);
+                            $('body').trigger('processStop');
+                        });
+
+                    var clickOnce = (selector, match = () => true) => {
                         var ran = false;
                         $(document.activeElement).blur();
-                        $.async({
-                            component: this,
-                            selector: this.overlaySelector
-                        }, el => {
-                            if (!ran) {
+                        $.async({ component: this, selector }, el => {
+                            if (!ran && match(el)) {
                                 $(el).click();
                                 ran = true;
                             }
                         });
-                        // this.pageBuilderEditButtonClick(this, e);
-                    });
+                    };
+
+                    if (this.wysiwygConfigData().pagebuilder_content_snapshot) {
+                        this.pageBuilder.stage.afterRenderDeferred.promise.then(() => clickOnce(this.overlaySelector));
+                    } else {
+                        // Overlay is rendered in snapshot mode only, otherwise use "Edit with Page Builder" button
+                        clickOnce('button', el => ko.dataFor(el) === this);
+                    }
 
                     openAllParents(this);
                 });

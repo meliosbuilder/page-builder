@@ -1,8 +1,9 @@
 define([
     'jquery',
     'knockout',
-    'Magento_PageBuilder/js/events'
-], function ($, ko, events) {
+    'Magento_PageBuilder/js/events',
+    'Melios_PageBuilder/js/utils/wait-for'
+], function ($, ko, events, waitFor) {
     'use strict';
 
     // Safety net: an uploader that never ends (e.g. disabled) doesn't hold undo/redo forever
@@ -54,23 +55,6 @@ define([
         });
     }
 
-    // Wait for uploader of newly created item
-    function waitForInput(contentType, timeout = 5000) {
-        var start = Date.now();
-
-        return new Promise(resolve => {
-            (function check() {
-                var input = getInput(contentType);
-
-                if (input || Date.now() - start > timeout) {
-                    return resolve(input);
-                }
-
-                setTimeout(check, 50);
-            })();
-        });
-    }
-
     async function createItem(parent, config, index) {
         var [createContentType] = await requireAsync(['Magento_PageBuilder/js/content-type-factory']),
             item = await createContentType(config, parent, parent.stageId);
@@ -106,7 +90,7 @@ define([
 
         for (var i = 0; i < files.length; i++) {
             var item = i === 0 && target.item || await createItem(target.parent, target.itemConfig, index++),
-                input = await waitForInput(item);
+                input = await waitFor(() => getInput(item) || false); // uploader of newly created item
 
             if (i === 0) {
                 $('#' + item.id)[0]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

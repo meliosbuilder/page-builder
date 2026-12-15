@@ -31,7 +31,11 @@ define([
             titles = this.titles(),
             elements;
 
-        if (!el.length || el.hasClass('mls-panel')) {
+        if (!el.length) {
+            return false;
+        }
+
+        if (el.hasClass('mls-panel')) {
             return;
         }
 
