@@ -304,6 +304,7 @@ define([
             this.section('crop');
             this.ratio('free');
             this.portrait(false);
+            this.resizeMode('scale');
             this.straighten(0);
             this.zoom(1);
 
