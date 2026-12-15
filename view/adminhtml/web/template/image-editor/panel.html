@@ -54,6 +54,14 @@
                 "/>
             </div>
 
+            <button type="button" class="action-secondary mls-ie-apply" data-bind="
+                click: applyCrop,
+                enable: cropChanged,
+                attr: { title: $t('Apply crop') + ' (Enter)' }
+            ">
+                <span data-bind="i18n: 'Apply crop'"></span>
+            </button>
+
             <div class="mls-ie-pairs">
                 <div class="mls-ie-field">
                     <span class="mls-ie-label" data-bind="i18n: 'Flip'"></span>
@@ -90,14 +98,6 @@
                     </div>
                 </div>
             </div>
-
-            <button type="button" class="action-secondary mls-ie-apply" data-bind="
-                click: applyCrop,
-                enable: cropChanged,
-                attr: { title: $t('Apply crop') + ' (Enter)' }
-            ">
-                <span data-bind="i18n: 'Apply crop'"></span>
-            </button>
         </div>
     </section>
 
