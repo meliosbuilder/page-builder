@@ -1,8 +1,9 @@
 define([
     'Magento_Ui/js/lib/view/utils/async',
     'ko',
-    'Melios_PageBuilder/js/utils/can-use-hotkeys'
-], function ($, ko, canUseHotkeys) {
+    'Melios_PageBuilder/js/utils/can-use-hotkeys',
+    'Melios_PageBuilder/js/utils/wait-for'
+], function ($, ko, canUseHotkeys, waitFor) {
     'use strict';
 
     function openAllParents(cmp) {
@@ -49,6 +50,13 @@ define([
                     if (this.modal && !this.modal.parent().hasClass('_show')) {
                         return;
                     }
+
+                    var loader = setTimeout(() => $('body').trigger('processStart'), 160);
+                    waitFor(() => !!this.pageBuilder && this.pageBuilder.isFullScreen() && !this.loading(), 10000)
+                        .then(() => {
+                            clearTimeout(loader);
+                            $('body').trigger('processStop');
+                        });
 
                     var clickOnce = (selector, match = () => true) => {
                         var ran = false;
