@@ -108,13 +108,11 @@ define([
 
             this.ratioOptions = ko.pureComputed(() => ratios.map(ratio => {
                 var value = this.ratioValue(ratio),
-                    width = value && Math.min(this.naturalWidth(), Math.round(this.naturalHeight() * value)),
                     icon = !value ? [16, 16] : value > 1 ? [18, 18 / value] : [18 * value, 18];
 
                 return {
                     key: ratio.key,
                     label: ratio.label || (this.portrait() ? ratio.key.split(':').reverse().join(':') : ratio.key),
-                    size: value ? width + '×' + Math.round(width / value) : '',
                     free: !value,
                     iconStyle: { width: icon[0] + 'px', height: icon[1] + 'px' }
                 };
@@ -130,6 +128,7 @@ define([
                 write: value => this.zoom(Math.abs(value) < 0.1 ? 1 : 2 ** +value)
             });
             this.zoomLabel = ko.pureComputed(() => Math.round(this.zoom() * 100) + '%');
+            this.section.subscribe(this.syncCropBox, this);
             this.straighten.subscribe(this.updateView, this);
             this.zoom.subscribe(this.updateView, this);
 
@@ -156,10 +155,10 @@ define([
                 this.imageWidth(image.naturalWidth);
                 this.imageHeight(image.naturalHeight);
                 this.fitRatio = cropper.getCanvasData().width / image.naturalWidth;
-                this.straighten(0);
-                this.zoom(1);
+                this.updateView();
                 cropper.setAspectRatio(this.aspectRatio());
                 this.seedResize();
+                this.syncCropBox();
             });
             $(document).on('crop', this.target, async () => {
                 var cropper = await this.getCropper(),
@@ -303,6 +302,8 @@ define([
             this.section('crop');
             this.ratio('free');
             this.portrait(false);
+            this.straighten(0);
+            this.zoom(1);
 
             $(this.target).css('opacity', 0);
             modalElement.modal('openModal');
@@ -368,7 +369,12 @@ define([
         },
 
         applyCrop: async function () {
-            return this.commit(await toBlob((await this.getCropper()).getCroppedCanvas()));
+            var blob = await toBlob((await this.getCropper()).getCroppedCanvas());
+
+            this.straighten(0);
+            this.zoom(1);
+
+            return this.commit(blob);
         },
 
         rotate: function (degrees) {
@@ -380,6 +386,8 @@ define([
         },
 
         flip: function (axis) {
+            this.straighten(-this.straighten());
+
             return this.transform((ctx, image) => {
                 ctx.translate(axis === 'x' ? image.width : 0, axis === 'y' ? image.height : 0);
                 ctx.scale(axis === 'x' ? -1 : 1, axis === 'y' ? -1 : 1);
@@ -423,6 +431,26 @@ define([
 
         zoomBy: function (step) {
             this.zoomLevel(Math.min(2, Math.max(-2, this.zoomLevel() + step)));
+        },
+
+        syncCropBox: async function () {
+            var cropper = await this.getCropper();
+
+            if (!cropper) {
+                return;
+            }
+
+            if (this.section() === 'crop') {
+                cropper.enable();
+                cropper.crop();
+                return;
+            }
+
+            cropper.reset();
+            cropper.clear();
+            cropper.disable();
+            this.straighten(0);
+            this.zoom(1);
         },
 
         toggleSection: function (name) {
@@ -571,7 +599,7 @@ define([
                     inline: true,
                     target: this.target,
                     width: '100%',
-                    height: 'calc(100vh - 95px)',
+                    height: 'calc(100vh - 97px)',
                     disableStatusBar: true,
                 });
                 this.uppy.use(Uppy.ImageEditor, {
