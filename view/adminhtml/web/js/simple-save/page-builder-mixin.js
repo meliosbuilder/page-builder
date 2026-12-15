@@ -126,7 +126,8 @@ define([
                 </button>
             </div>
         `);
-        panel.find('.mls-actions').append(panel.find('.icon-pagebuilder-fullscreen-exit'));
+        // Runs before KO switches the icon class to -exit, so match both states
+        panel.find('.mls-actions').append(panel.find('.icon-pagebuilder-fullscreen, .icon-pagebuilder-fullscreen-exit'));
     }
 
     return function (target) {
