@@ -59,6 +59,8 @@ define([
     return ImageDetails.extend({
         defaults: {
             template: 'Melios_PageBuilder/image-editor/panel',
+            aiTemplate: 'Melios_PageBuilder/image-editor/ai',
+            aiUpsell: true,
             target: '#melios-image-editor-canvas',
             undoTitle: $t('Undo') + (isMac ? ' (⌘Z)' : ' (Ctrl+Z)'),
             redoTitle: $t('Redo') + (isMac ? ' (⇧⌘Z)' : ' (Ctrl+Y)'),

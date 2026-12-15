@@ -92,7 +92,7 @@
     .mls-ie-value,
     .mls-ie-file-size,
     .mls-ie-note,
-    .mls-ie-chips > span {
+    .mls-ie-chips > * {
         color: #6b6b6b;
         font-size: 1.2rem;
         font-variant-numeric: tabular-nums;
@@ -306,10 +306,15 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    > span {
+    > * {
         padding: 4px 10px;
         border: 1px solid #e3e3e3;
         border-radius: 14px;
+        background: none;
+    }
+    > button:hover:not(:disabled) {
+        border-color: #adadad;
+        color: #303030;
     }
 }
 .mls-ie-pro {
