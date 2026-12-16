@@ -348,6 +348,10 @@ define([
             return this.show(this.historyIndex() + 1);
         },
 
+        reset: function () {
+            return this.canUndo() && this.show(0);
+        },
+
         undo: function () {
             return this.canUndo() && this.show(this.historyIndex() - 1);
         },
