@@ -71,9 +71,7 @@
     button:not(:focus-visible) {
         box-shadow: none;
     }
-    .mls-btn-icon,
-    .mls-ie-value,
-    .mls-ie-ratio {
+    :where(.mls-btn-icon, button.mls-ie-value, .mls-ie-ratio) {
         border-radius: 4px;
         color: #303030;
         &:hover:not(:disabled),
@@ -81,10 +79,7 @@
             background: #f0f0f0;
         }
     }
-    .mls-ie-value,
-    .mls-ie-ratio,
-    .mls-ie-section-title,
-    .mls-ie-lock {
+    :where(.mls-ie-value, .mls-ie-ratio, .mls-ie-section-title, .mls-ie-lock) {
         border: 0;
         background: none;
     }
@@ -182,7 +177,7 @@
     gap: 12px;
 }
 .mls-ie-section-body {
-    padding: 0 16px 16px;
+    padding: 0 12px 12px;
 }
 .mls-ie-field {
     gap: 6px;
@@ -309,7 +304,7 @@
 .mls-ie-chips {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
     > * {
         position: relative;
         display: flex;
