@@ -78,6 +78,14 @@ define([
             });
         },
 
+        actionTitle: function (action) {
+            if (action.name === 'save' && this.editor()?.saveExt() === 'webp' && this.editor().fileExt() !== 'webp') {
+                return $t('Save as WebP');
+            }
+
+            return $t(action.title);
+        },
+
         meliosSaveImage: function () {
             this.meliosSave();
         },
@@ -95,8 +103,11 @@ define([
                 }
             }
 
-            ext = ext || editor.getFileExt() || 'webp';
+            ext = ext || editor.saveExt() || 'webp';
             imageName = imageName || editor.getFileName();
+            if (!isNewImage && ext !== editor.fileExt()) {
+                imageName = imageName.replace(/\.[^.]+$/, '');
+            }
             if (ext === 'svg') {
                 ext = 'webp';
                 imageName = imageName.replace(/\.svg$/, '.webp');
@@ -107,9 +118,12 @@ define([
                 imageName += '.' + ext;
             }
 
+            // Converted to another format: a new file, the original stays
+            isNewImage = isNewImage || imageName !== editor.getFileName();
+
             this.clearUploadErrors();
             $('body').trigger('processStart');
-            this.triggerFileSubmit(await editor.encode(await editor.getOutputCanvas(), type), imageName, isNewImage);
+            this.triggerFileSubmit(await editor.getOutputBlob(type), imageName, isNewImage);
         },
 
         triggerFileSubmit: function (blob, imageName, isNewImage) {

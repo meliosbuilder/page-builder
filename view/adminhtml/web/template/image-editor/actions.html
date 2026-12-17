@@ -40,9 +40,9 @@
             <!-- ko foreach: { data: actionsList, as: 'action' } -->
             <button type="button" data-bind="
                 click: $parent[action.handler].bind($parent),
-                attr: { class: action.classes, id: 'image-details-action-' + action.name, title: $t(action.title) }
+                attr: { class: action.classes, id: 'image-details-action-' + action.name, title: $parent.actionTitle(action) }
             ">
-                <span data-bind="i18n: action.title"></span>
+                <span data-bind="text: $parent.actionTitle(action)"></span>
             </button>
             <!-- /ko -->
         </div>

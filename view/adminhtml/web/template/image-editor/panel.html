@@ -165,6 +165,74 @@
         </form>
     </section>
 
+    <section class="mls-ie-section" data-bind="css: { _open: section() === 'optimize' }">
+        <button type="button" class="mls-ie-section-title" data-bind="
+            click: toggleSection.bind($data, 'optimize'),
+            attr: { 'aria-expanded': section() === 'optimize' }
+        ">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2ZM12 4C7.58172 4 4 7.58172 4 12C4 16.4183 7.58172 20 12 20C16.4183 20 20 16.4183 20 12C20 7.58172 16.4183 4 12 4ZM15.8329 7.33748C16.0697 7.17128 16.3916 7.19926 16.5962 7.40381C16.8002 7.60784 16.8267 7.92955 16.6587 8.16418C14.479 11.2095 13.2796 12.8417 13.0607 13.0607C12.4749 13.6464 11.5251 13.6464 10.9393 13.0607C10.3536 12.4749 10.3536 11.5251 10.9393 10.9393C11.3126 10.5661 12.9438 9.36549 15.8329 7.33748ZM17.5 11C18.0523 11 18.5 11.4477 18.5 12C18.5 12.5523 18.0523 13 17.5 13C16.9477 13 16.5 12.5523 16.5 12C16.5 11.4477 16.9477 11 17.5 11ZM6.5 11C7.05228 11 7.5 11.4477 7.5 12C7.5 12.5523 7.05228 13 6.5 13C5.94772 13 5.5 12.5523 5.5 12C5.5 11.4477 5.94772 11 6.5 11ZM8.81802 7.40381C9.20854 7.79433 9.20854 8.4275 8.81802 8.81802C8.4275 9.20854 7.79433 9.20854 7.40381 8.81802C7.01328 8.4275 7.01328 7.79433 7.40381 7.40381C7.79433 7.01328 8.4275 7.01328 8.81802 7.40381ZM12 5.5C12.5523 5.5 13 5.94772 13 6.5C13 7.05228 12.5523 7.5 12 7.5C11.4477 7.5 11 7.05228 11 6.5C11 5.94772 11.4477 5.5 12 5.5Z"></path></svg>
+            <span data-bind="i18n: 'Optimize'"></span>
+        </button>
+        <div class="mls-ie-section-body" data-bind="visible: section() === 'optimize'">
+            <!-- ko if: outputExt() && outputExt() !== 'webp' -->
+            <div class="mls-ie-field">
+                <span class="mls-ie-label" data-bind="i18n: 'Format'"></span>
+                <div class="mls-ie-switch" role="group" data-bind="attr: { 'aria-label': $t('Format') }">
+                    <button type="button" data-bind="
+                        css: { active: outputFormat() === 'original' },
+                        click: outputFormat.bind(null, 'original'),
+                        text: outputExt().toUpperCase(),
+                        attr: { 'aria-pressed': outputFormat() === 'original' }
+                    "></button>
+                    <button type="button" data-bind="
+                        css: { active: outputFormat() === 'webp' },
+                        click: outputFormat.bind(null, 'webp'),
+                        attr: { 'aria-pressed': outputFormat() === 'webp' }
+                    ">WebP</button>
+                </div>
+            </div>
+            <!-- /ko -->
+
+            <!-- ko if: previewExt() === 'png' -->
+            <div class="mls-ie-field">
+                <span class="mls-ie-label" data-bind="i18n: 'Colors'"></span>
+                <div class="mls-ie-switch" role="group" data-bind="attr: { 'aria-label': $t('Colors') }">
+                    <button type="button" data-bind="
+                        css: { active: !reduceColors() },
+                        click: reduceColors.bind(null, false),
+                        attr: { 'aria-pressed': !reduceColors() }
+                    "><span data-bind="i18n: 'All'"></span></button>
+                    <button type="button" data-bind="
+                        css: { active: reduceColors() },
+                        click: reduceColors.bind(null, true),
+                        attr: { 'aria-pressed': reduceColors(), title: $t('Smaller file, may show banding in gradients') }
+                    ">256</button>
+                </div>
+            </div>
+            <!-- /ko -->
+
+            <!-- ko if: isLossy -->
+            <div class="mls-ie-field">
+                <div class="mls-ie-field-head">
+                    <label class="mls-ie-label" for="mls-ie-quality" data-bind="i18n: 'Quality'"></label>
+                    <span class="mls-ie-value" data-bind="text: qualityLabel"></span>
+                </div>
+                <input id="mls-ie-quality" type="range" class="mls-range-slider" min="40" max="100" step="1" data-bind="
+                    value: qualityField,
+                    event: { dblclick: quality.bind(null, null) },
+                    attr: { title: $t('Double-click for auto') }
+                "/>
+            </div>
+            <!-- /ko -->
+
+            <p class="mls-ie-note" data-bind="text: sizeChangeLabel"></p>
+
+            <button type="button" class="action-secondary mls-ie-apply" data-bind="click: applyOptimization, enable: preview">
+                <span data-bind="i18n: 'Apply'"></span>
+            </button>
+        </div>
+    </section>
+
     <section class="mls-ie-section" data-bind="css: { _open: section() === 'ai' }">
         <button type="button" class="mls-ie-section-title" data-bind="
             click: toggleSection.bind($data, 'ai'),

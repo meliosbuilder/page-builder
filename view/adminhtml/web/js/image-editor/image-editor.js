@@ -79,6 +79,11 @@ define([
             resizeHeight: 0,
             resizeLocked: true,
             outputSize: null,
+            fileExt: null,
+            outputFormat: 'original',
+            quality: null,
+            reduceColors: false,
+            preview: null,
         },
 
         initObservable: function () {
@@ -100,13 +105,54 @@ define([
                     'resizeWidth',
                     'resizeHeight',
                     'resizeLocked',
-                    'outputSize'
+                    'outputSize',
+                    'fileExt',
+                    'outputFormat',
+                    'quality',
+                    'reduceColors',
+                    'preview'
                 ]);
 
             this.canUndo = ko.pureComputed(() => this.historyIndex() > 0);
             this.canRedo = ko.pureComputed(() => this.historyIndex() < this.history().length - 1);
             this.outputSizeLabel = ko.pureComputed(() => this.outputSize() ? formatBytes(this.outputSize()) : '…');
-            ko.pureComputed(() => this.history()[this.historyIndex()]).subscribe(this.updateOutputSize, this);
+            this.sizeChangeLabel = ko.pureComputed(() => {
+                return formatBytes(this.getFileSize() || 0) + ' → ' + this.outputSizeLabel();
+            });
+            // Format of the last applied optimization, or of the original file
+            this.outputExt = ko.pureComputed(() => {
+                var applied = this.history().slice(0, this.historyIndex() + 1).findLast(blob => blob.meliosOptimized);
+
+                if (!applied || applied.type === this.getOutputType(this.fileExt())) {
+                    return this.fileExt();
+                }
+
+                return applied.type.split('/').at(-1);
+            });
+            this.previewExt = ko.pureComputed(() => this.outputFormat() === 'webp' ? 'webp' : this.outputExt());
+            // Settings of another format (quality of a PNG) change nothing
+            this.isOptimized = ko.pureComputed(() => {
+                return this.outputFormat() !== 'original' ||
+                    this.isLossy() && this.quality() !== null ||
+                    this.previewExt() === 'png' && this.reduceColors();
+            });
+            // Unapplied optimization is saved too, same as an unapplied crop
+            this.saveExt = ko.pureComputed(() => this.isOptimized() ? this.previewExt() : this.outputExt());
+            this.isLossy = ko.pureComputed(() => ['jpg', 'jpeg', 'webp', 'avif'].includes(this.previewExt()));
+            this.qualityField = ko.pureComputed({
+                read: () => this.quality() ?? 92,
+                write: value => this.quality(+value)
+            });
+            this.qualityLabel = ko.pureComputed(() => this.quality() === null ? $t('Auto') : this.quality() + '%');
+            ko.pureComputed(() => this.history()[this.historyIndex()]).subscribe(() => {
+                // Undo, redo or another edit replaces the image shown as a preview
+                this.preview(null);
+                this.resetOptimization();
+                this.updateOutputSize();
+            });
+            ko.pureComputed(() => [this.outputFormat(), this.quality(), this.reduceColors()])
+                .extend({ deferred: true })
+                .subscribe(this.updatePreview, this);
 
             this.ratioOptions = ko.pureComputed(() => ratios.map(ratio => {
                 var value = this.ratioValue(ratio),
@@ -131,6 +177,7 @@ define([
             });
             this.zoomLabel = ko.pureComputed(() => Math.round(this.zoom() * 100) + '%');
             this.section.subscribe(this.syncCropBox, this);
+            this.section.subscribe(section => section === 'optimize' || this.resetOptimization());
             this.straighten.subscribe(this.updateView, this);
             this.zoom.subscribe(this.updateView, this);
 
@@ -305,6 +352,9 @@ define([
             this.ratio('free');
             this.portrait(false);
             this.resizeMode('scale');
+            this.fileExt(null);
+            this.preview(null);
+            this.resetOptimization();
             this.straighten(0);
             this.zoom(1);
 
@@ -319,6 +369,7 @@ define([
                 $(this.target).css('opacity', '');
                 this.image().content_type = type.split('/').at(-1).replace('jpeg', 'jpg');
                 this.image().melios_size = blob.size;
+                this.fileExt(this.getFileExt());
                 this.history([blob]);
                 this.setBlob(blob);
             })();
@@ -535,6 +586,21 @@ define([
                 }),
                 blob;
 
+            if (type === 'image/png') {
+                blob = await toBlob(canvas, type);
+
+                if (!this.reduceColors()) {
+                    return blob;
+                }
+
+                // Smooth gradients can get bigger with a palette
+                return [blob, await this.quantizePng(canvas)].sort((a, b) => a.size - b.size)[0];
+            }
+
+            if (this.quality() !== null) {
+                return toBlob(canvas, type, this.quality() / 100);
+            }
+
             for (const quality of [0.92, 0.85, 0.8]) {
                 blob = await toBlob(canvas, type, quality);
 
@@ -546,19 +612,100 @@ define([
             return blob;
         },
 
-        updateOutputSize: async function (blob) {
-            var current = blob;
+        // 256-color palette PNG, like TinyPNG
+        // ponytail: runs on the main thread, move to a worker if big images freeze the UI
+        quantizePng: async function (canvas) {
+            var UPNG = await new Promise(resolve => require(['Melios_PageBuilder/js/lib/upng'], resolve)),
+                data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.buffer;
 
-            if (!blob || !this.historyIndex()) {
+            return new Blob([UPNG.encode([data], canvas.width, canvas.height, 256)], { type: 'image/png' });
+        },
+
+        updateOutputSize: async function () {
+            var blob = this.history()[this.historyIndex()],
+                type = this.getOutputType(this.outputExt()),
+                token = {};
+
+            this.outputSizeToken = token;
+
+            if (!blob || !this.fileExt() || !this.historyIndex()) {
                 return this.outputSize(blob ? this.getFileSize() : null);
             }
 
-            this.outputSize(null);
-            blob = await this.encode(await createImageBitmap(blob), this.getOutputType(this.getFileExt() || 'webp'));
+            if (blob.meliosOptimized && blob.type === type) {
+                return this.outputSize(blob.size);
+            }
 
-            if (current === this.history()[this.historyIndex()]) {
+            this.outputSize(null);
+            blob = await this.encode(await createImageBitmap(blob), type);
+
+            if (this.outputSizeToken === token) {
                 this.outputSize(blob.size);
             }
+        },
+
+        resetOptimization: function () {
+            this.outputFormat('original');
+            this.quality(null);
+            this.reduceColors(false);
+        },
+
+        // Shows the image as it will be saved with the chosen settings, without changing the history
+        updatePreview: async function () {
+            var current = this.history()[this.historyIndex()],
+                token = {},
+                blob;
+
+            this.previewToken = token;
+
+            if (!this.isOptimized() || !current) {
+                if (this.preview()) {
+                    this.preview(null);
+                    this.setBlob(current);
+                }
+
+                return this.updateOutputSize();
+            }
+
+            this.outputSizeToken = token;
+            this.outputSize(null);
+            $('body').trigger('processStart');
+
+            try {
+                // Let the loader paint: color reduction blocks the page
+                await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)));
+                blob = await this.encode(await createImageBitmap(current), this.getOutputType(this.previewExt()));
+            } finally {
+                $('body').trigger('processStop');
+            }
+
+            if (this.previewToken !== token) {
+                return;
+            }
+
+            blob.meliosOptimized = true;
+            this.preview(blob);
+            this.outputSize(blob.size);
+            await this.setBlob(blob);
+        },
+
+        applyOptimization: function () {
+            var blob = this.preview();
+
+            // commit() resets the settings and the preview
+            return blob && this.commit(blob);
+        },
+
+        // Applied or previewed optimization is uploaded as is: encoding it again loses quality
+        // and a 256-color PNG would come back as a full-color one
+        getOutputBlob: async function (type) {
+            var blob = this.preview() || this.history()[this.historyIndex()];
+
+            if (blob.meliosOptimized && blob.type === type && !this.cropChanged()) {
+                return blob;
+            }
+
+            return this.encode(await this.getOutputCanvas(), type);
         },
 
         getOutputCanvas: async function () {
