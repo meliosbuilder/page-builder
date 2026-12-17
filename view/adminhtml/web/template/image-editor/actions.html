@@ -6,7 +6,7 @@
         click: copyImageDimensions,
         attr: { title: $t('Copy size') }
     ">
-        <span data-bind="text: imageWidth() + ' × ' + imageHeight()"></span>
+        <span data-bind="text: dimensions().join(' × ')"></span>
     </button>
     <span class="mls-ie-file-size" data-bind="text: outputSizeLabel, attr: { title: $t('Estimated file size') }"></span>
 </div>

@@ -204,6 +204,10 @@ define([
                 return Number.isInteger(width) && Number.isInteger(height) && width > 0 && height > 0 &&
                     (width !== this.naturalWidth() || height !== this.naturalHeight());
             });
+            this.resizeMode.subscribe(this.seedResize, this);
+            this.dimensions = ko.pureComputed(() => this.section() === 'resize' && this.canResize()
+                ? [this.resizeWidth(), this.resizeHeight()]
+                : [this.imageWidth(), this.imageHeight()]);
             this.canvasPreview = ko.pureComputed(() => {
                 return this.section() === 'resize' && this.resizeMode() === 'canvas' && this.canResize()
                     ? { width: this.resizeWidth(), height: this.resizeHeight() }
@@ -385,7 +389,7 @@ define([
             modalElement.modal('openModal');
 
             (async () => {
-                const res = await fetch(this.image().image_url);
+                const res = await fetch(this.image().image_url, { cache: 'no-cache' });
                 const blob = await res.blob();
                 const type = res.headers.get('content-type');
 
@@ -403,7 +407,7 @@ define([
                 'Melios_PageBuilder/js/utils/clipboard',
                 'Melios_PageBuilder/js/utils/toast'
             ], (clipboard, toast) => {
-                clipboard.writeText(this.imageWidth() + 'x' + this.imageHeight())
+                clipboard.writeText(this.dimensions().join('x'))
                     .then(() => {
                         toast.show('Copied');
                     }).catch(e => {
@@ -603,30 +607,27 @@ define([
             this.resizeHeight(this.naturalHeight());
         },
 
-        applyResize: function () {
+        applyResize: async function () {
             if (!this.canResize()) {
                 return;
             }
 
-            if (this.resizeMode() === 'scale') {
-                return this.setImageSize(this.resizeWidth(), this.resizeHeight());
+            return this.commit(await toBlob(await this.getResizedCanvas()));
+        },
+
+        getResizedCanvas: async function () {
+            var cropper = await this.getCropper(),
+                width = this.resizeWidth(),
+                height = this.resizeHeight(),
+                source;
+
+            if (this.resizeMode() === 'canvas') {
+                return cropper.getCroppedCanvas({ width, height });
             }
 
-            return this.setCanvasSize(this.resizeWidth(), this.resizeHeight());
-        },
+            source = cropper.getCroppedCanvas();
 
-        setCanvasSize: async function (width, height) {
-            var cropper = await this.getCropper();
-
-            return this.commit(await toBlob(cropper.getCroppedCanvas({ width, height })));
-        },
-
-        setImageSize: async function (width, height) {
-            var source = (await this.getCropper()).getCroppedCanvas();
-
-            return this.commit(await toBlob(drawCanvas(width, height, ctx => {
-                ctx.drawImage(source, 0, 0, width, height);
-            })));
+            return drawCanvas(width, height, ctx => ctx.drawImage(source, 0, 0, width, height));
         },
 
         getOutputType: function (ext) {
