@@ -192,18 +192,24 @@ define([
             this.zoom.subscribe(this.updateView, this);
 
             this.resizeWidthField = this.resizeField('resizeWidth', 'resizeHeight', () => {
-                return this.imageHeight() / this.imageWidth();
+                return this.naturalHeight() / this.naturalWidth();
             });
             this.resizeHeightField = this.resizeField('resizeHeight', 'resizeWidth', () => {
-                return this.imageWidth() / this.imageHeight();
+                return this.naturalWidth() / this.naturalHeight();
             });
             this.canResize = ko.pureComputed(() => {
                 var width = this.resizeWidth(),
                     height = this.resizeHeight();
 
                 return Number.isInteger(width) && Number.isInteger(height) && width > 0 && height > 0 &&
-                    (width !== this.imageWidth() || height !== this.imageHeight());
+                    (width !== this.naturalWidth() || height !== this.naturalHeight());
             });
+            this.canvasPreview = ko.pureComputed(() => {
+                return this.section() === 'resize' && this.resizeMode() === 'canvas' && this.canResize()
+                    ? { width: this.resizeWidth(), height: this.resizeHeight() }
+                    : null;
+            }).extend({ deferred: true });
+            this.canvasPreview.subscribe(this.renderCanvasPreview, this);
 
             $(document).on('ready', this.target, async () => {
                 var cropper = await this.getCropper(),
@@ -215,11 +221,18 @@ define([
                 this.imageHeight(image.naturalHeight);
                 this.fitRatio = cropper.getCanvasData().width / image.naturalWidth;
                 this.updateView();
-                cropper.setAspectRatio(this.aspectRatio());
                 this.seedResize();
                 this.syncCropBox();
+
+                if (this.canvasPreview()) {
+                    this.renderCanvasPreview();
+                }
             });
             $(document).on('crop', this.target, async () => {
+                if (this.canvasPreview()) {
+                    return;
+                }
+
                 var cropper = await this.getCropper(),
                     image = cropper.getImageData(),
                     data = cropper.getData(true),
@@ -478,11 +491,17 @@ define([
                 degrees = +this.straighten(),
                 angle = Math.abs(degrees) * Math.PI / 180,
                 image = cropper.getImageData(),
-                sides = image.naturalWidth / image.naturalHeight;
+                sides = image.naturalWidth / image.naturalHeight,
+                disabled = cropper.disabled;
 
+            cropper.enable();
             cropper.rotateTo(degrees);
             cropper.scale(Math.cos(angle) + Math.sin(angle) * Math.max(sides, 1 / sides));
             cropper.zoomTo(this.fitRatio * this.zoom());
+
+            if (disabled) {
+                cropper.disable();
+            }
         },
 
         ratioValue: function (ratio) {
@@ -508,8 +527,11 @@ define([
                 return;
             }
 
+            cropper.enable();
+
             if (this.section() === 'crop') {
-                cropper.enable();
+                cropper.clear();
+                cropper.setAspectRatio(this.aspectRatio());
                 cropper.crop();
                 return;
             }
@@ -519,6 +541,34 @@ define([
             cropper.disable();
             this.straighten(0);
             this.zoom(1);
+        },
+
+        renderCanvasPreview: async function () {
+            var cropper = await this.getCropper(),
+                size = this.canvasPreview(),
+                box,
+                scale;
+
+            if (!size) {
+                this.zoom(1);
+
+                return this.syncCropBox();
+            }
+
+            box = cropper.getContainerData();
+            scale = Math.min(this.fitRatio, (box.width - 1) / size.width, (box.height - 1) / size.height);
+
+            cropper.enable();
+            cropper.setAspectRatio(size.width / size.height);
+            cropper.crop();
+            cropper.setCropBoxData({
+                left: (box.width - size.width * scale) / 2,
+                top: (box.height - size.height * scale) / 2,
+                width: size.width * scale,
+                height: size.height * scale
+            });
+            cropper.disable();
+            this.zoom(scale / this.fitRatio);
         },
 
         toggleSection: function (name) {
@@ -549,8 +599,8 @@ define([
         },
 
         seedResize: function () {
-            this.resizeWidth(this.imageWidth());
-            this.resizeHeight(this.imageHeight());
+            this.resizeWidth(this.naturalWidth());
+            this.resizeHeight(this.naturalHeight());
         },
 
         applyResize: function () {
@@ -566,11 +616,9 @@ define([
         },
 
         setCanvasSize: async function (width, height) {
-            var source = (await this.getCropper()).getCroppedCanvas();
+            var cropper = await this.getCropper();
 
-            return this.commit(await toBlob(drawCanvas(width, height, ctx => {
-                ctx.drawImage(source, (width - source.width) / 2, (height - source.height) / 2);
-            })));
+            return this.commit(await toBlob(cropper.getCroppedCanvas({ width, height })));
         },
 
         setImageSize: async function (width, height) {
