@@ -33,6 +33,8 @@ define([
         initialize: function () {
             this._super();
             this.meliosEditor(editor => this.editor(editor));
+            // Any close: Cancel, Save, Esc, X
+            $(document).on('modalclosed', this.modalSelector, () => this.clearUploadErrors());
 
             return this;
         },
@@ -105,6 +107,7 @@ define([
                 imageName += '.' + ext;
             }
 
+            this.clearUploadErrors();
             $('body').trigger('processStart');
             this.triggerFileSubmit(await editor.encode(await editor.getOutputCanvas(), type), imageName, isNewImage);
         },
@@ -282,6 +285,11 @@ define([
                     }, 300))
                 );
             });
+        },
+
+        // Magento_MediaGalleryUi/js/image-uploader@showUploadErrorMessage adds them with no timeout
+        clearUploadErrors: function () {
+            $('.melios-image-editor [data-role=messages]').parent().remove();
         },
 
         closeModal: function () {
