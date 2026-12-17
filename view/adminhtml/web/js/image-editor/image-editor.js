@@ -602,6 +602,10 @@ define([
             scrub(event.currentTarget, event, delta => this[name + 'Field'](Math.max(1, start + delta)));
         },
 
+        resetSize: function (name) {
+            this[name + 'Field'](this[name.replace('resize', 'natural')]());
+        },
+
         seedResize: function () {
             this.resizeWidth(this.naturalWidth());
             this.resizeHeight(this.naturalHeight());

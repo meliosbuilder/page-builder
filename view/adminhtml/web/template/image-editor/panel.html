@@ -128,7 +128,7 @@
                     <label class="mls-ie-label" for="mls-ie-width" data-bind="i18n: 'Width'"></label>
                     <div class="admin__control-addon">
                         <span class="mls-ie-scrub" data-bind="
-                            event: { pointerdown: scrubSize.bind($data, 'resizeWidth') },
+                            event: { pointerdown: scrubSize.bind($data, 'resizeWidth'), dblclick: resetSize.bind($data, 'resizeWidth') },
                             attr: { title: $t('Drag to change') }
                         "></span>
                         <input id="mls-ie-width" type="number" min="1" step="1" class="admin__control-text" data-bind="textInput: resizeWidthField"/>
@@ -150,7 +150,7 @@
                     <label class="mls-ie-label" for="mls-ie-height" data-bind="i18n: 'Height'"></label>
                     <div class="admin__control-addon">
                         <span class="mls-ie-scrub" data-bind="
-                            event: { pointerdown: scrubSize.bind($data, 'resizeHeight') },
+                            event: { pointerdown: scrubSize.bind($data, 'resizeHeight'), dblclick: resetSize.bind($data, 'resizeHeight') },
                             attr: { title: $t('Drag to change') }
                         "></span>
                         <input id="mls-ie-height" type="number" min="1" step="1" class="admin__control-text" data-bind="textInput: resizeHeightField"/>
