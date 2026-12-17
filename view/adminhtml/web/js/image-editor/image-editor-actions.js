@@ -116,7 +116,6 @@ define([
 
             if (editor.saveHandler) {
                 this.meliosUpload(file, isNewImage, editor.saveHandler);
-                this.closeModal();
                 return;
             }
 
@@ -125,22 +124,23 @@ define([
                 file,
                 target_folder: editor.getFolderPath(),
             });
-            $(document).one('melios:uppy:upload-error.meliosImageEditorSave', () => {
+
+            const onError = () => {
                 $(document).off('.meliosImageEditorSave');
+                this.gallery?.provider().off('meliosSaveImage');
                 $('body').trigger('processStop');
-            });
+            };
+
+            $(document).one('melios:uppy:upload-error.meliosImageEditorSave', onError);
             $(document).one('melios:uppy:upload-success.meliosImageEditorSave', (e, f, response) => {
                 var fileName = response.body?.name;
 
+                if (response.body?.error || !fileName) {
+                    return onError();
+                }
+
                 $(document).off('.meliosImageEditorSave');
-
-                if (response.body.error) {
-                    $('body').trigger('processStop');
-                }
-
-                if (!fileName) {
-                    return;
-                }
+                this.closeModal();
 
                 this.meliosSaveAfter(isNewImage, fileName, encodeId(editor.getFolderPath() + '/' + fileName)).then(() => {
                     $('body').trigger('processStop');
@@ -184,8 +184,6 @@ define([
                     });
                 }, 'meliosSaveImage');
             }
-
-            this.closeModal();
         },
 
         /**
@@ -216,6 +214,8 @@ define([
                 if (body.error || !body.name) {
                     return $.Deferred().reject(body.error);
                 }
+
+                this.closeModal();
 
                 return this.meliosSaveAfter(isNewImage, body.name, encodeId(folder + '/' + body.name)).then(() => {
                     handler({ path: folder + '/' + body.name, url: body.url, isNewImage });
