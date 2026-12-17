@@ -178,6 +178,16 @@ define([
             this.zoomLabel = ko.pureComputed(() => Math.round(this.zoom() * 100) + '%');
             this.section.subscribe(this.syncCropBox, this);
             this.section.subscribe(section => section === 'optimize' || this.resetOptimization());
+            // Press and hold the image to compare with the original, like in photo apps
+            $(document).on('pointerdown', this.target, e => {
+                if (e.button === 0 && this.preview()) {
+                    this.compareOriginal(true);
+                    $(document).on('pointerup.mlsCompare pointercancel.mlsCompare', () => {
+                        $(document).off('.mlsCompare');
+                        this.compareOriginal(false);
+                    });
+                }
+            });
             this.straighten.subscribe(this.updateView, this);
             this.zoom.subscribe(this.updateView, this);
 
@@ -661,7 +671,7 @@ define([
             if (!this.isOptimized() || !current) {
                 if (this.preview()) {
                     this.preview(null);
-                    this.setBlob(current);
+                    this.showPicture(current);
                 }
 
                 return this.updateOutputSize();
@@ -685,8 +695,28 @@ define([
 
             blob.meliosOptimized = true;
             this.preview(blob);
+            this.comparing = false;
             this.outputSize(blob.size);
-            await this.setBlob(blob);
+            this.showPicture(blob);
+        },
+
+        // Hold to see the image before the optimization: swaps only the picture, the view stays
+        compareOriginal: function (show) {
+            var blob = show ? this.history()[this.historyIndex()] : this.preview();
+
+            if (!blob || !!this.comparing === show) {
+                return;
+            }
+
+            this.comparing = show;
+            this.showPicture(blob);
+        },
+
+        // Swaps a picture of the same size without reloading the editor, which flashes the crop box
+        showPicture: function (blob) {
+            URL.revokeObjectURL(this.pictureUrl);
+            this.pictureUrl = URL.createObjectURL(blob);
+            $(this.target).find('.cropper-canvas img, .cropper-view-box img').attr('src', this.pictureUrl);
         },
 
         applyOptimization: function () {
