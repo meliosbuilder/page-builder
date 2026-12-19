@@ -1,0 +1,271 @@
+<aside class="mls-ie-panel" data-bind="attr: { 'aria-label': $t('Image tools') }">
+    <section class="mls-ie-section" data-bind="css: { _open: section() === 'crop' }">
+        <button type="button" class="mls-ie-section-title" data-bind="
+            click: toggleSection.bind($data, 'crop'),
+            attr: { 'aria-expanded': section() === 'crop' }
+        ">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M15 17V19H6C5.44772 19 5 18.5523 5 18V7H2V5H5V2H7V17H15ZM17 22V7H9V5H18C18.5523 5 19 5.44772 19 6V17H22V19H19V22H17Z"></path></svg>
+            <span data-bind="i18n: 'Crop &amp; rotate'"></span>
+        </button>
+        <div class="mls-ie-section-body" data-bind="visible: section() === 'crop'">
+            <div class="mls-ie-switch" role="group" data-bind="attr: { 'aria-label': $t('Orientation') }">
+                <button type="button" data-bind="
+                    css: { active: !portrait() },
+                    click: portrait.bind(null, false),
+                    text: $t('Landscape'),
+                    attr: { 'aria-pressed': !portrait(), 'aria-label': $t('Landscape'), title: $t('Landscape') }
+                "></button>
+                <button type="button" data-bind="
+                    css: { active: portrait() },
+                    click: portrait.bind(null, true),
+                    text: $t('Portrait'),
+                    attr: { 'aria-pressed': portrait(), 'aria-label': $t('Portrait'), title: $t('Portrait') }
+                "></button>
+            </div>
+
+            <div class="mls-ie-ratios" role="radiogroup" data-bind="attr: { 'aria-label': $t('Aspect ratio') }">
+                <!-- ko foreach: ratioOptions -->
+                <button type="button" role="radio" class="mls-ie-ratio" data-bind="
+                    css: { active: $parent.ratio() === key },
+                    click: $parent.ratio.bind(null, key),
+                    attr: { 'aria-checked': $parent.ratio() === key }
+                ">
+                    <span class="mls-ie-ratio-frame">
+                        <span class="mls-ie-ratio-icon" data-bind="style: iconStyle, css: { _free: free }"></span>
+                    </span>
+                    <span data-bind="text: label"></span>
+                </button>
+                <!-- /ko -->
+            </div>
+
+            <div class="mls-ie-field">
+                <div class="mls-ie-field-head">
+                    <label class="mls-ie-label" for="mls-ie-straighten" data-bind="i18n: 'Straighten'"></label>
+                    <span class="mls-ie-value" data-bind="text: straightenLabel"></span>
+                </div>
+                <input id="mls-ie-straighten" type="range" class="mls-range-slider" min="-45" max="45" step="0.5" data-bind="
+                    value: straighten,
+                    valueUpdate: 'input',
+                    event: { dblclick: straighten.bind(null, 0) }
+                "/>
+            </div>
+
+            <button type="button" class="action-secondary mls-ie-apply" data-bind="
+                click: applyCrop,
+                enable: cropChanged,
+                attr: { title: $t('Apply crop') + ' (Enter)' }
+            ">
+                <span data-bind="i18n: 'Apply crop'"></span>
+            </button>
+
+            <div class="mls-ie-pairs">
+                <div class="mls-ie-field">
+                    <span class="mls-ie-label" data-bind="i18n: 'Flip'"></span>
+                    <div class="mls-ie-buttons">
+                        <button type="button" data-bind="
+                            click: flip.bind($data, 'x'),
+                            attr: { 'aria-label': $t('Flip horizontally'), title: $t('Flip horizontally') }
+                        ">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M11 2V22H13V2H11ZM2 6C2 4.89543 2.89543 4 4 4H7C8.10457 4 9 4.89543 9 6V18C9 19.1046 8.10457 20 7 20H4C2.89543 20 2 19.1046 2 18V6ZM20 6V18H17V6H20ZM17 4C15.8954 4 15 4.89543 15 6V18C15 19.1046 15.8954 20 17 20H20C21.1046 20 22 19.1046 22 18V6C22 4.89543 21.1046 4 20 4H17Z"></path></svg>
+                        </button>
+                        <button type="button" data-bind="
+                            click: flip.bind($data, 'y'),
+                            attr: { 'aria-label': $t('Flip vertically'), title: $t('Flip vertically') }
+                        ">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M22 11L2 11L2 13L22 13V11ZM18 2C19.1046 2 20 2.89543 20 4V7C20 8.10457 19.1046 9 18 9L6 9C4.89543 9 4 8.10457 4 7L4 4C4 2.89543 4.89543 2 6 2L18 2ZM18 20H6V17L18 17V20ZM20 17C20 15.8954 19.1046 15 18 15L6 15C4.89543 15 4 15.8954 4 17L4 20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V17Z"></path></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="mls-ie-field">
+                    <span class="mls-ie-label" data-bind="i18n: 'Rotate'"></span>
+                    <div class="mls-ie-buttons">
+                        <button type="button" data-bind="
+                            click: rotate.bind($data, -90),
+                            attr: { 'aria-label': $t('Rotate left'), title: $t('Rotate left') }
+                        ">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M11 9H21C21.5522 9 22 9.44772 22 10V20C22 20.5523 21.5522 21 21 21H11C10.4477 21 9.99996 20.5523 9.99996 20V10C9.99996 9.44772 10.4477 9 11 9ZM12 11V19H20V11H12ZM5.99996 10.5858L7.82839 8.75736L9.24261 10.1716L4.99996 14.4142L0.757324 10.1716L2.17154 8.75736L3.99996 10.5858V8C3.99996 5.23858 6.23854 3 8.99996 3H13V5H8.99996C7.34311 5 5.99996 6.34315 5.99996 8V10.5858Z"></path></svg>
+                        </button>
+                        <button type="button" data-bind="
+                            click: rotate.bind($data, 90),
+                            attr: { 'aria-label': $t('Rotate right'), title: $t('Rotate right') }
+                        ">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M20 10.5858L21.8284 8.75736L23.2426 10.1716L19 14.4142L14.7574 10.1716L16.1716 8.75736L18 10.5858V8C18 6.34315 16.6569 5 15 5H11V3H15C17.7614 3 20 5.23858 20 8V10.5858ZM13 9C13.5523 9 14 9.44772 14 10V20C14 20.5523 13.5523 21 13 21H3C2.44772 21 2 20.5523 2 20V10C2 9.44772 2.44772 9 3 9H13ZM12 11H4V19H12V11Z"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mls-ie-section" data-bind="css: { _open: section() === 'resize' }">
+        <button type="button" class="mls-ie-section-title" data-bind="
+            click: toggleSection.bind($data, 'resize'),
+            attr: { 'aria-expanded': section() === 'resize' }
+        ">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M15 4.00008H13V11.0001H20V9.00008H16.4142L20.7071 4.70718L19.2929 3.29297L15 7.58586V4.00008ZM4.00008 15H7.58586L3.29297 19.2929L4.70718 20.7071L9.00008 16.4142V20H11.0001V13H4.00008V15Z"></path></svg>
+            <span data-bind="i18n: 'Resize'"></span>
+        </button>
+        <form class="mls-ie-section-body" data-bind="visible: section() === 'resize', submit: applyResize">
+            <div class="mls-ie-switch" role="group" data-bind="attr: { 'aria-label': $t('Resize mode') }">
+                <button type="button" data-bind="
+                    css: { active: resizeMode() === 'scale' },
+                    click: resizeMode.bind(null, 'scale'),
+                    attr: { 'aria-pressed': resizeMode() === 'scale' }
+                ">
+                    <span data-bind="i18n: 'Scale image'"></span>
+                </button>
+                <button type="button" data-bind="
+                    css: { active: resizeMode() === 'canvas' },
+                    click: resizeMode.bind(null, 'canvas'),
+                    attr: { 'aria-pressed': resizeMode() === 'canvas' }
+                ">
+                    <span data-bind="i18n: 'Canvas size'"></span>
+                </button>
+            </div>
+
+            <div class="mls-ie-size">
+                <div class="mls-ie-field">
+                    <label class="mls-ie-label" for="mls-ie-width" data-bind="i18n: 'Width'"></label>
+                    <div class="admin__control-addon">
+                        <span class="mls-ie-scrub" data-bind="
+                            event: { pointerdown: scrubSize.bind($data, 'resizeWidth'), dblclick: resetSize.bind($data, 'resizeWidth') },
+                            attr: { title: $t('Drag to change') }
+                        "></span>
+                        <input id="mls-ie-width" type="number" min="1" step="1" class="admin__control-text" data-bind="textInput: resizeWidthField"/>
+                        <label class="admin__addon-suffix" for="mls-ie-width"><span>px</span></label>
+                    </div>
+                </div>
+                <button type="button" class="mls-ie-lock" data-bind="
+                    click: resizeLocked.bind(null, !resizeLocked()),
+                    attr: { 'aria-pressed': resizeLocked(), 'aria-label': $t('Keep proportions'), title: $t('Keep proportions') }
+                ">
+                    <!-- ko if: resizeLocked -->
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
+                    <!-- /ko -->
+                    <!-- ko ifnot: resizeLocked -->
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 2a5 5 0 00-5 5v2a2 2 0 00-2 2v5a2 2 0 002 2h10a2 2 0 002-2v-5a2 2 0 00-2-2H7V7a3 3 0 015.905-.75 1 1 0 001.937-.5A5.002 5.002 0 0010 2z"/></svg>
+                    <!-- /ko -->
+                </button>
+                <div class="mls-ie-field">
+                    <label class="mls-ie-label" for="mls-ie-height" data-bind="i18n: 'Height'"></label>
+                    <div class="admin__control-addon">
+                        <span class="mls-ie-scrub" data-bind="
+                            event: { pointerdown: scrubSize.bind($data, 'resizeHeight'), dblclick: resetSize.bind($data, 'resizeHeight') },
+                            attr: { title: $t('Drag to change') }
+                        "></span>
+                        <input id="mls-ie-height" type="number" min="1" step="1" class="admin__control-text" data-bind="textInput: resizeHeightField"/>
+                        <label class="admin__addon-suffix" for="mls-ie-height"><span>px</span></label>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="action-secondary mls-ie-apply" data-bind="enable: canResize">
+                <span data-bind="i18n: 'Apply'"></span>
+            </button>
+        </form>
+    </section>
+
+    <section class="mls-ie-section" data-bind="css: { _open: section() === 'optimize' }">
+        <button type="button" class="mls-ie-section-title" data-bind="
+            click: toggleSection.bind($data, 'optimize'),
+            attr: { 'aria-expanded': section() === 'optimize' }
+        ">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2ZM12 4C7.58172 4 4 7.58172 4 12C4 16.4183 7.58172 20 12 20C16.4183 20 20 16.4183 20 12C20 7.58172 16.4183 4 12 4ZM15.8329 7.33748C16.0697 7.17128 16.3916 7.19926 16.5962 7.40381C16.8002 7.60784 16.8267 7.92955 16.6587 8.16418C14.479 11.2095 13.2796 12.8417 13.0607 13.0607C12.4749 13.6464 11.5251 13.6464 10.9393 13.0607C10.3536 12.4749 10.3536 11.5251 10.9393 10.9393C11.3126 10.5661 12.9438 9.36549 15.8329 7.33748ZM17.5 11C18.0523 11 18.5 11.4477 18.5 12C18.5 12.5523 18.0523 13 17.5 13C16.9477 13 16.5 12.5523 16.5 12C16.5 11.4477 16.9477 11 17.5 11ZM6.5 11C7.05228 11 7.5 11.4477 7.5 12C7.5 12.5523 7.05228 13 6.5 13C5.94772 13 5.5 12.5523 5.5 12C5.5 11.4477 5.94772 11 6.5 11ZM8.81802 7.40381C9.20854 7.79433 9.20854 8.4275 8.81802 8.81802C8.4275 9.20854 7.79433 9.20854 7.40381 8.81802C7.01328 8.4275 7.01328 7.79433 7.40381 7.40381C7.79433 7.01328 8.4275 7.01328 8.81802 7.40381ZM12 5.5C12.5523 5.5 13 5.94772 13 6.5C13 7.05228 12.5523 7.5 12 7.5C11.4477 7.5 11 7.05228 11 6.5C11 5.94772 11.4477 5.5 12 5.5Z"></path></svg>
+            <span data-bind="i18n: 'Optimize'"></span>
+        </button>
+        <div class="mls-ie-section-body" data-bind="visible: section() === 'optimize'">
+            <!-- ko if: outputExt() && outputExt() !== 'webp' -->
+            <div class="mls-ie-field">
+                <span class="mls-ie-label" data-bind="i18n: 'Format'"></span>
+                <div class="mls-ie-switch" role="group" data-bind="attr: { 'aria-label': $t('Format') }">
+                    <button type="button" data-bind="
+                        css: { active: outputFormat() === 'original' },
+                        click: outputFormat.bind(null, 'original'),
+                        text: outputExt().toUpperCase(),
+                        attr: { 'aria-pressed': outputFormat() === 'original' }
+                    "></button>
+                    <button type="button" data-bind="
+                        css: { active: outputFormat() === 'webp' },
+                        click: outputFormat.bind(null, 'webp'),
+                        attr: { 'aria-pressed': outputFormat() === 'webp' }
+                    ">WebP</button>
+                </div>
+            </div>
+            <!-- /ko -->
+
+            <!-- ko if: previewExt() === 'png' -->
+            <div class="mls-ie-field">
+                <span class="mls-ie-label" data-bind="i18n: 'Colors'"></span>
+                <div class="mls-ie-switch" role="group" data-bind="attr: { 'aria-label': $t('Colors') }">
+                    <button type="button" data-bind="
+                        css: { active: !reduceColors() },
+                        click: reduceColors.bind(null, false),
+                        attr: { 'aria-pressed': !reduceColors() }
+                    "><span data-bind="i18n: 'All'"></span></button>
+                    <button type="button" data-bind="
+                        css: { active: reduceColors() },
+                        click: reduceColors.bind(null, true),
+                        attr: { 'aria-pressed': reduceColors(), title: $t('Smaller file, may show banding in gradients') }
+                    ">256</button>
+                </div>
+            </div>
+            <!-- /ko -->
+
+            <!-- ko if: isLossy -->
+            <div class="mls-ie-field">
+                <div class="mls-ie-field-head">
+                    <label class="mls-ie-label" for="mls-ie-quality" data-bind="i18n: 'Quality'"></label>
+                    <span class="mls-ie-value" data-bind="text: qualityLabel"></span>
+                </div>
+                <input id="mls-ie-quality" type="range" class="mls-range-slider" min="40" max="100" step="1" data-bind="
+                    value: qualityField,
+                    event: { dblclick: quality.bind(null, null) },
+                    attr: { title: $t('Double-click for auto') }
+                "/>
+            </div>
+            <!-- /ko -->
+
+            <p class="mls-ie-note" data-bind="text: sizeChangeLabel"></p>
+
+            <button type="button" class="action-secondary mls-ie-apply" data-bind="click: applyOptimization, enable: preview">
+                <span data-bind="i18n: 'Apply'"></span>
+            </button>
+        </div>
+    </section>
+
+    <section class="mls-ie-section" data-bind="css: { _open: section() === 'ai' }">
+        <button type="button" class="mls-ie-section-title" data-bind="
+            click: toggleSection.bind($data, 'ai'),
+            attr: { 'aria-expanded': section() === 'ai' }
+        ">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M10.6144 17.7956C10.277 18.5682 9.20776 18.5682 8.8704 17.7956L7.99275 15.7854C7.21171 13.9966 5.80589 12.5726 4.0523 11.7942L1.63658 10.7219C.868536 10.381.868537 9.26368 1.63658 8.92276L3.97685 7.88394C5.77553 7.08552 7.20657 5.60881 7.97427 3.75892L8.8633 1.61673C9.19319.821767 10.2916.821765 10.6215 1.61673L11.5105 3.75894C12.2782 5.60881 13.7092 7.08552 15.5079 7.88394L17.8482 8.92276C18.6162 9.26368 18.6162 10.381 17.8482 10.7219L15.4325 11.7942C13.6789 12.5726 12.2731 13.9966 11.492 15.7854L10.6144 17.7956ZM4.53956 9.82234C6.8254 10.837 8.68402 12.5048 9.74238 14.7996 10.8008 12.5048 12.6594 10.837 14.9452 9.82234 12.6321 8.79557 10.7676 7.04647 9.74239 4.71088 8.71719 7.04648 6.85267 8.79557 4.53956 9.82234ZM19.4014 22.6899 19.6482 22.1242C20.0882 21.1156 20.8807 20.3125 21.8695 19.8732L22.6299 19.5353C23.0412 19.3526 23.0412 18.7549 22.6299 18.5722L21.9121 18.2532C20.8978 17.8026 20.0911 16.9698 19.6586 15.9269L19.4052 15.3156C19.2285 14.8896 18.6395 14.8896 18.4628 15.3156L18.2094 15.9269C17.777 16.9698 16.9703 17.8026 15.956 18.2532L15.2381 18.5722C14.8269 18.7549 14.8269 19.3526 15.2381 19.5353L15.9985 19.8732C16.9874 20.3125 17.7798 21.1156 18.2198 22.1242L18.4667 22.6899C18.6473 23.104 19.2207 23.104 19.4014 22.6899ZM18.3745 19.0469 18.937 18.4883 19.4878 19.0469 18.937 19.5898 18.3745 19.0469Z"></path></svg>
+            <span data-bind="i18n: 'Edit with AI'"></span>
+            <span class="mls-ie-pro" data-bind="visible: aiUpsell">PRO</span>
+        </button>
+        <div class="mls-ie-section-body" data-bind="visible: section() === 'ai'">
+            <!-- ko template: aiTemplate --><!-- /ko -->
+        </div>
+    </section>
+</aside>
+
+<div class="mls-ie-zoom" data-bind="visible: section() === 'crop'">
+    <button type="button" class="mls-btn-icon" data-bind="
+        click: zoomBy.bind($data, -0.5),
+        attr: { 'aria-label': $t('Zoom out'), title: $t('Zoom out') }
+    ">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6"/></svg>
+    </button>
+    <input type="range" class="mls-range-slider" min="-2" max="2" step="0.05" data-bind="
+        value: zoomLevel,
+        valueUpdate: 'input',
+        event: { dblclick: zoom.bind(null, 1) },
+        attr: { 'aria-label': $t('Zoom') }
+    "/>
+    <button type="button" class="mls-btn-icon" data-bind="
+        click: zoomBy.bind($data, 0.5),
+        attr: { 'aria-label': $t('Zoom in'), title: $t('Zoom in') }
+    ">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6M11 8v6"/></svg>
+    </button>
+    <span class="mls-ie-value" data-bind="text: zoomLabel"></span>
+</div>

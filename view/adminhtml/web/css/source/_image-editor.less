@@ -13,58 +13,7 @@
 }
 
 // Image editor
-.melios-image-editor .modal-header {
-    display: none;
-}
 @import (inline) '../uppy.min.css';
-.melios-editor-size {
-    padding: 1rem 0;
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-    input[type="number"] {
-        flex-grow: 1;
-    }
-
-    .aspect-checked {
-        display: none;
-    }
-    .aspect-unchecked {
-        display: block;
-    }
-    #melios_editor_lock_ratio {
-        opacity: 0;
-        position: absolute;
-    }
-    #melios_editor_lock_ratio:checked {
-        ~ .aspect-checked {
-            display: block;
-        }
-        ~ .aspect-unchecked {
-            display: none;
-        }
-    }
-}
-.melios-image-editor-wrapper {
-    position: relative;
-    .melios-image-info {
-        position: absolute;
-        top: 16px;
-        right: 16px;
-        z-index: 1010;
-        opacity: .6;
-        background: ~"rgba(255, 255, 255, .8)";
-        padding: 3px 5px;
-        border-radius: 4px;
-        box-shadow: ~"0 2px 12px rgba(0, 0, 0, .06)";
-        font-variant-numeric: tabular-nums;
-        font-weight: 600;
-        cursor: pointer;
-        &:hover {
-            opacity: 1;
-        }
-    }
-}
 #melios-image-editor-canvas {
     .uppy-Dashboard-progressindicators,
     .uppy-Dashboard-close,
@@ -84,6 +33,365 @@
     }
     .uppy-ImageCropper .cropper-modal {
         opacity: .5;
+    }
+    .uppy-ImageCropper-controls {
+        display: none;
+    }
+    .cropper-disabled .cropper-drag-box {
+        cursor: default;
+    }
+}
+
+.melios-image-editor {
+    left: 0 !important;
+    right: 0 !important;
+    margin: 0 !important;
+    .messages {
+        position: absolute;
+        z-index: 1010;
+        left: 10px;
+        max-width: 450px;
+    }
+    .modal-inner-wrap {
+        transform: none !important;
+    }
+    .modal-header {
+        display: none;
+    }
+    .modal-content {
+        padding: 0;
+    }
+    .page-main-actions {
+        margin: 0 0 10px 0;
+        border-top: 0 !important;
+    }
+    .page-actions-inner {
+        display: flex;
+        align-items: center;
+    }
+    .page-action-buttons {
+        display: flex;
+        gap: 5px;
+    }
+
+    button:not(:focus-visible) {
+        box-shadow: none;
+    }
+    :where(.mls-btn-icon, button.mls-ie-value, .mls-ie-ratio) {
+        border-radius: 4px;
+        color: #303030;
+        &:hover:not(:disabled),
+        &:focus-visible {
+            background: #f0f0f0;
+        }
+    }
+    .mls-ie-value,
+    .mls-ie-ratio,
+    .mls-ie-section-title,
+    .mls-ie-lock {
+        border: 0;
+        background: none;
+    }
+    .mls-ie-label,
+    .mls-ie-value,
+    .mls-ie-file-size,
+    .mls-ie-note {
+        color: #6b6b6b;
+        font-size: 1.2rem;
+        font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+        cursor: pointer;
+    }
+}
+
+.mls-ie-file {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+.mls-ie-file-name {
+    overflow: hidden;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.mls-ie-value,
+.mls-ie-file-size {
+    flex: none;
+    padding: 2px 6px;
+}
+
+.mls-ie-history {
+    display: flex;
+    gap: 2px;
+    margin-right: 12px;
+    padding-right: 12px;
+    border-right: 1px solid #e3e3e3;
+    .mls-btn-icon {
+        width: 40px;
+        height: 40px;
+    }
+    .mls-ie-reset {
+        width: auto;
+        padding: 0 10px;
+        font-weight: 600;
+    }
+}
+
+.melios-image-editor-wrapper {
+    position: relative;
+    display: flex;
+    gap: 10px;
+    padding: 0 0 0 10px;
+    #melios-image-editor-canvas {
+        flex: 1;
+        min-width: 0;
+    }
+    #melios-image-editor {
+        flex: none;
+        width: 320px;
+    }
+}
+
+.mls-ie-panel {
+    .mls-scrollbar(#303030);
+    .mls-form-controls();
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-sizing: border-box;
+    height: calc(100vh - 97px);
+    overflow-y: auto;
+}
+.mls-ie-section {
+    flex: none;
+    border: 1px solid #e3e3e3;
+    border-radius: 8px;
+}
+.mls-ie-section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 16px;
+    color: #303030;
+}
+.mls-ie-section-body,
+.mls-ie-field {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.mls-ie-section-body {
+    padding: 0 12px 12px;
+}
+.mls-ie-field {
+    gap: 6px;
+    min-width: 0;
+}
+.mls-ie-field-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.mls-ie-label {
+    font-weight: 600;
+}
+.mls-ie-note {
+    margin: 0;
+    line-height: 1.5;
+}
+
+.mls-ie-switch {
+    .mls-pill-track(button);
+    > button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+.mls-ie-ratios {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+.mls-ie-ratios > .mls-ie-ratio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 64px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 6px;
+    background: #f5f5f5;
+    color: #1f1f1f;
+    font-size: 1.25rem;
+    font-weight: 600;
+    transition: background-color .15s ease, box-shadow .15s ease;
+    &:hover {
+        background: #ebebeb;
+    }
+    &.active {
+        background: #fff;
+        box-shadow: inset 0 0 0 1.5px #eb5202;
+    }
+}
+.mls-ie-ratio-frame {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 20px;
+}
+.mls-ie-ratio-icon {
+    box-sizing: border-box;
+    border: 1.5px solid currentColor;
+    border-radius: 3px;
+    &._free {
+        border-style: dashed;
+    }
+}
+.mls-ie-pairs,
+.mls-ie-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+.mls-ie-buttons {
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid #adadad;
+    border-radius: var(--mls-input-border-radius);
+    > button {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border: 0;
+        border-radius: 0;
+        background: #fff;
+        & + button {
+            border-left: 1px solid #adadad;
+        }
+        &:hover,
+        &:focus-visible {
+            background: #f4f4f4;
+        }
+    }
+}
+
+.mls-ie-size {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    .mls-ie-field {
+        flex: 1;
+    }
+    .admin__control-addon {
+        position: relative;
+    }
+    input:has(~ .admin__addon-suffix) {
+        padding-right: 0;
+    }
+}
+.mls-ie-lock {
+    padding: 0 2px;
+}
+.mls-ie-scrub {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 2;
+    width: 8px;
+    cursor: ew-resize;
+    user-select: none;
+    touch-action: none;
+}
+
+.mls-ie-apply {
+    box-sizing: border-box;
+    width: 100%;
+    text-align: center;
+    text-decoration: none;
+    border-radius: 4px;
+}
+.mls-ie-chips {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    > * {
+        position: relative;
+        display: flex;
+        align-items: center;
+        box-sizing: border-box;
+        min-height: 48px;
+        padding: 6px 36px 6px 14px;
+        border: 0;
+        border-radius: 6px;
+        background: #f5f5f5;
+        color: #1f1f1f;
+        font-size: 1.3rem;
+        font-weight: 600;
+        line-height: 1.25;
+        text-align: left;
+        transition: background-color .15s ease, box-shadow .15s ease;
+    }
+    > button {
+        padding-right: 14px;
+        &:hover:not(:disabled) {
+            background: #ebebeb;
+        }
+    }
+    .mls-ie-instant {
+        position: absolute;
+        top: ~"calc(50% - 6px)";
+        right: 16px;
+        color: #eb5202;
+    }
+}
+.mls-ie-pro {
+    margin-left: auto;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: #3d3530;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: .06em;
+}
+
+.mls-ie-zoom {
+    position: absolute;
+    right: 340px;
+    bottom: 24px;
+    left: 0;
+    z-index: 1010;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: max-content;
+    margin: 0 auto;
+    padding: 4px 8px;
+    border-radius: 22px;
+    background: ~"rgba(255, 255, 255, .94)";
+    box-shadow: ~"0 2px 12px rgba(0, 0, 0, .12)";
+    input[type="range"] {
+        width: 160px;
+    }
+    .mls-btn-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+    }
+    .mls-ie-value {
+        min-width: 48px;
     }
 }
 .mls-icon-edit-image {

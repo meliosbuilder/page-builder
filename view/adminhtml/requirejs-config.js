@@ -4,6 +4,14 @@ var config = {
             'htmlhint': 'Melios_PageBuilder/js/lib/htmlhint',
             '@floating-ui/core': 'Melios_PageBuilder/js/lib/floating-ui/core',
             '@floating-ui/dom': 'Melios_PageBuilder/js/lib/floating-ui/dom',
+            // UPNG calls require('pako') and needs only deflate
+            'pako': 'Melios_PageBuilder/js/lib/pako_deflate.min',
+        },
+    },
+    shim: {
+        'Melios_PageBuilder/js/lib/upng': {
+            deps: ['pako'],
+            exports: 'UPNG',
         },
     },
     config: {

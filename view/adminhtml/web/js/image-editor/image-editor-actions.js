@@ -5,8 +5,9 @@ define([
     'mage/translate',
     'Magento_MediaGalleryUi/js/image/image-actions',
     'Magento_Ui/js/modal/prompt',
+    'Magento_Ui/js/modal/confirm',
     'Magento_PageBuilder/js/config'
-], function ($, ko, _, $t, ImageActions, prompt, Config) {
+], function ($, ko, _, $t, ImageActions, prompt, confirm, Config) {
     'use strict';
 
     var bgWatchers = new WeakMap();
@@ -21,48 +22,37 @@ define([
 
     return ImageActions.extend({
         defaults: {
+            template: 'Melios_PageBuilder/image-editor/actions',
             meliosImageEditorName: 'meliosImageEditor',
+            editor: null,
             modules: {
                 meliosEditor: '${ $.meliosImageEditorName }',
             },
         },
 
-        meliosSetCanvasSize: async function () {
-            try {
-                var { width, height } = await this.promptSize($t('Enter canvas size'), {
-                    width: this.meliosEditor().imageWidth(),
-                    height: this.meliosEditor().imageHeight(),
-                });
-            } catch (e) {
-                return;
-            }
+        initialize: function () {
+            this._super();
+            this.meliosEditor(editor => this.editor(editor));
+            // Any close: Cancel, Save, Esc, X
+            $(document).on('modalclosed', this.modalSelector, () => this.clearUploadErrors());
 
-            this.meliosEditor().setCanvasSize(width, height);
+            return this;
         },
 
-        meliosSetImageSize: async function () {
-            try {
-                var { width, height } = await this.promptSize($t('Enter image size'), {
-                    width: this.meliosEditor().imageWidth(),
-                    height: this.meliosEditor().imageHeight(),
-                });
-            } catch (e) {
-                return;
-            }
-
-            this.meliosEditor().setImageSize(width, height);
+        initObservable: function () {
+            return this._super().observe(['editor']);
         },
 
-        promptSize: async function(title, defaults) {
-            return new Promise((resolve, reject) => {
-                require(['Melios_PageBuilder/js/image-editor/prompt-size'], promptSize => {
-                    promptSize({
-                        title,
-                        defaults,
-                        resolve,
-                        reject
-                    });
-                });
+        meliosCancel: function () {
+            if (!this.meliosEditor().canUndo()) {
+                return this.closeModal();
+            }
+
+            confirm({
+                content: $t('Discard unsaved changes to this image?'),
+                actions: {
+                    confirm: () => this.closeModal()
+                }
             });
         },
 
@@ -88,6 +78,14 @@ define([
             });
         },
 
+        actionTitle: function (action) {
+            if (action.name === 'save' && this.editor()?.saveExt() === 'webp' && this.editor().fileExt() !== 'webp') {
+                return $t('Save as WebP');
+            }
+
+            return $t(action.title);
+        },
+
         meliosSaveImage: function () {
             this.meliosSave();
         },
@@ -95,10 +93,7 @@ define([
         meliosSave: async function (imageName) {
             var editor = this.meliosEditor(),
                 isNewImage = !!imageName,
-                originalSize = editor.getFileSize(),
-                quality = [0.92, 0.85, 0.8],
-                tries = 0,
-                ext, type, done;
+                ext, type;
 
             if (imageName && imageName.includes('.')) {
                 var maybeExt = imageName.split('.').at(-1);
@@ -108,37 +103,27 @@ define([
                 }
             }
 
-            ext = ext || editor.getFileExt() || 'webp';
+            ext = ext || editor.saveExt() || 'webp';
             imageName = imageName || editor.getFileName();
+            if (!isNewImage && ext !== editor.fileExt()) {
+                imageName = imageName.replace(/\.[^.]+$/, '');
+            }
             if (ext === 'svg') {
                 ext = 'webp';
                 imageName = imageName.replace(/\.svg$/, '.webp');
             }
-            type = 'image/' + ext.replace('jpg', 'jpeg');
-
-            // cropperjs bugfix: make sure that the canvas size is same as shown in panel
-            await editor.setCanvasSize(editor.imageWidth(), editor.imageHeight());
-
-            var canvas = (await editor.getCropper()).getCroppedCanvas();
+            type = editor.getOutputType(ext);
 
             if (!imageName.toLowerCase().endsWith('.' + ext)) {
                 imageName += '.' + ext;
             }
 
+            // Converted to another format: a new file, the original stays
+            isNewImage = isNewImage || imageName !== editor.getFileName();
+
+            this.clearUploadErrors();
             $('body').trigger('processStart');
-            do {
-                done = await new Promise(resolve => {
-                    canvas.toBlob(blob => {
-                        if (blob.size <= originalSize || !quality[tries + 1]) {
-                            this.triggerFileSubmit(blob, imageName, isNewImage);
-                            resolve(true);
-                        } else {
-                            resolve(false);
-                        }
-                    }, type, quality[tries]);
-                });
-                tries++;
-            } while (!done);
+            this.triggerFileSubmit(await editor.getOutputBlob(type), imageName, isNewImage);
         },
 
         triggerFileSubmit: function (blob, imageName, isNewImage) {
@@ -148,7 +133,6 @@ define([
 
             if (editor.saveHandler) {
                 this.meliosUpload(file, isNewImage, editor.saveHandler);
-                this.closeModal();
                 return;
             }
 
@@ -157,22 +141,23 @@ define([
                 file,
                 target_folder: editor.getFolderPath(),
             });
-            $(document).one('melios:uppy:upload-error.meliosImageEditorSave', () => {
+
+            const onError = () => {
                 $(document).off('.meliosImageEditorSave');
+                this.gallery?.provider().off('meliosSaveImage');
                 $('body').trigger('processStop');
-            });
+            };
+
+            $(document).one('melios:uppy:upload-error.meliosImageEditorSave', onError);
             $(document).one('melios:uppy:upload-success.meliosImageEditorSave', (e, f, response) => {
                 var fileName = response.body?.name;
 
+                if (response.body?.error || !fileName) {
+                    return onError();
+                }
+
                 $(document).off('.meliosImageEditorSave');
-
-                if (response.body.error) {
-                    $('body').trigger('processStop');
-                }
-
-                if (!fileName) {
-                    return;
-                }
+                this.closeModal();
 
                 this.meliosSaveAfter(isNewImage, fileName, encodeId(editor.getFolderPath() + '/' + fileName)).then(() => {
                     $('body').trigger('processStop');
@@ -216,8 +201,6 @@ define([
                     });
                 }, 'meliosSaveImage');
             }
-
-            this.closeModal();
         },
 
         /**
@@ -248,6 +231,8 @@ define([
                 if (body.error || !body.name) {
                     return $.Deferred().reject(body.error);
                 }
+
+                this.closeModal();
 
                 return this.meliosSaveAfter(isNewImage, body.name, encodeId(folder + '/' + body.name)).then(() => {
                     handler({ path: folder + '/' + body.name, url: body.url, isNewImage });
@@ -314,6 +299,11 @@ define([
                     }, 300))
                 );
             });
+        },
+
+        // Magento_MediaGalleryUi/js/image-uploader@showUploadErrorMessage adds them with no timeout
+        clearUploadErrors: function () {
+            $('.melios-image-editor [data-role=messages]').parent().remove();
         },
 
         closeModal: function () {

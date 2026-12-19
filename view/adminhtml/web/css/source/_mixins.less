@@ -71,3 +71,33 @@
         scrollbar-color: ~"color-mix(in srgb, @{color} 25%, transparent) transparent";
     }
 }
+
+// Form controls of the PageBuilder form: rounded, the form's font size, one height for single-line ones
+.mls-form-controls() {
+    .admin__control-text, .admin__control-select, .admin__control-multiselect, .admin__control-file-label:before, .admin__control-textarea, .admin__control-addon [class*='admin__control-'][class] ~ [class*='admin__addon-']:last-child, .selectmenu, .ui-datepicker .ui-datepicker-title select {
+        font-size: var(--mls-form-font-size);
+        font-weight: normal;
+    }
+    .admin__control-text, .admin__control-select, .admin__control-multiselect, .admin__control-file-label:before, .admin__control-textarea, .admin__control-addon [class*='admin__control-'][class] ~ [class*='admin__addon-']:last-child:before, .selectmenu, [class*='adminhtml-giftwrapping-'] .field-base_price .admin__control-addon [class*='admin__control-'][class] ~ .addafter:last-child:before, .ui-datepicker .ui-datepicker-title select {
+        border-radius: var(--mls-input-border-radius);
+    }
+    .admin__control-text, .admin__control-select, .admin__control-multiselect, .admin__control-file-label:before, .admin__control-textarea, .selectmenu, .ui-datepicker .ui-datepicker-title select {
+        padding-left: .7rem;
+    }
+    // One height for single-line controls. Magento sizes them by font size × line height + padding,
+    // tuned for its 1.4rem font: with the form's smaller one each kind comes out different
+    // (selects ignore line-height, the addon is as tall as its suffix).
+    input.admin__control-text,
+    .admin__control-select,
+    .admin__control-addon {
+        box-sizing: border-box;
+        height: 3.2rem;
+    }
+    .admin__control-addon > .admin__control-text {
+        height: 100%;
+    }
+    .admin__control-addon [class*='admin__control-'][class] ~ [class*='admin__addon-']:last-child {
+        padding-left: .7rem;
+        padding-right: .7rem;
+    }
+}
