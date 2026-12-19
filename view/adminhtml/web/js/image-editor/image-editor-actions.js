@@ -152,7 +152,7 @@ define([
 
             $(document).one('melios:uppy:upload-error.meliosImageEditorSave', onError);
             $(document).one('melios:uppy:upload-success.meliosImageEditorSave', (e, f, response) => {
-                var fileName = response.body?.name;
+                var fileName = response.body?.file || response.body?.name;
 
                 if (response.body?.error || !fileName && !response.body?.success) {
                     return onError();
@@ -239,14 +239,16 @@ define([
                 contentType: false,
                 dataType: 'json',
             }).then(body => {
-                if (body.error || !body.name) {
+                var fileName = body.file || body.name;
+
+                if (body.error || !fileName) {
                     return $.Deferred().reject(body.error);
                 }
 
                 this.closeModal();
 
-                return this.meliosSaveAfter(isNewImage, body.name, encodeId(folder + '/' + body.name)).then(() => {
-                    handler({ path: folder + '/' + body.name, url: body.url, isNewImage });
+                return this.meliosSaveAfter(isNewImage, fileName, encodeId(folder + '/' + fileName)).then(() => {
+                    handler({ path: folder + '/' + fileName, url: body.url, isNewImage });
                 });
             }).fail(error => {
                 require(['Melios_PageBuilder/js/utils/toast'], toast => {
