@@ -144,7 +144,9 @@ define([
 
             const onError = () => {
                 $(document).off('.meliosImageEditorSave');
-                this.gallery?.provider().off('meliosSaveImage');
+                if (this.gallery) {
+                    this.gallery.provider().off('meliosSaveImage');
+                }
                 $('body').trigger('processStop');
             };
 
@@ -152,12 +154,16 @@ define([
             $(document).one('melios:uppy:upload-success.meliosImageEditorSave', (e, f, response) => {
                 var fileName = response.body?.name;
 
-                if (response.body?.error || !fileName) {
+                if (response.body?.error || !fileName && !response.body?.success) {
                     return onError();
                 }
 
                 $(document).off('.meliosImageEditorSave');
                 this.closeModal();
+
+                if (!fileName) {
+                    return;
+                }
 
                 this.meliosSaveAfter(isNewImage, fileName, encodeId(editor.getFolderPath() + '/' + fileName)).then(() => {
                     $('body').trigger('processStop');
@@ -195,7 +201,12 @@ define([
                         return this.gallery.select(provider.data.items[0]);
                     }
 
-                    this.gallery.select(provider.data.items.find(item => item.id == selected.id));
+                    var item = provider.data.items.find(item => item.id == selected.id);
+
+                    if (item) {
+                        this.gallery.select(item);
+                    }
+
                     this.meliosSaveAfter(isNewImage, file.name, selected.encoded_id).then(() => {
                         $('body').trigger('processStop');
                     });
