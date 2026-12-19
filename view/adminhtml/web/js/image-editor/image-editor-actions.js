@@ -72,7 +72,11 @@ define([
                 value: name,
                 actions: {
                     confirm: (val) => {
-                        this.meliosSave(val);
+                        val = val.trim();
+
+                        if (val) {
+                            this.meliosSave(val);
+                        }
                     }
                 }
             });
