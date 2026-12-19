@@ -38,6 +38,10 @@ define([
         }
     }
 
+    function topModal() {
+        return $('.modals-wrapper > ._show').sort((a, b) => b.style.zIndex - a.style.zIndex)[0];
+    }
+
     function drawCanvas(width, height, draw) {
         var canvas = document.createElement('canvas');
 
@@ -255,6 +259,7 @@ define([
                     height !== image.naturalHeight);
             });
 
+            window.addEventListener('paste', e => this.onPaste(e), true);
             $(document).on('keydown', (e) => {
                 var step = historyStep(e),
                     modal;
@@ -263,9 +268,7 @@ define([
                     return;
                 }
 
-                modal = $('.modals-wrapper > ._show').sort((a, b) => {
-                    return b.style.zIndex - a.style.zIndex;
-                })[0];
+                modal = topModal();
 
                 if (!$(modal).hasClass('melios-image-editor')) {
                     return;
@@ -392,6 +395,8 @@ define([
 
             $(this.target).css('opacity', 0);
             modalElement.modal('openModal');
+            document.activeElement?.blur();
+            window.focus();
 
             (async () => {
                 const res = await fetch(this.image().image_url, { cache: 'no-cache' });
@@ -456,6 +461,48 @@ define([
             } finally {
                 this.busy = false;
             }
+        },
+
+        onPaste: function (e) {
+            var files;
+
+            if (!this.isActive() || !$(topModal()).hasClass('melios-image-editor') ||
+                !canUseHotkeys(e, '[type="range"]')
+            ) {
+                return;
+            }
+
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            files = [...e.clipboardData?.files || []].filter(file => file.type.startsWith('image/'));
+
+            if (files.length) {
+                this.pasteImages(files);
+            }
+        },
+
+        pasteImages: async function (files) {
+            var message = $t('Image replaced'),
+                type = 'show',
+                image;
+
+            if (this.busy || !this.history().length) {
+                return;
+            }
+
+            try {
+                image = await createImageBitmap(files[0]);
+                this.straighten(0);
+                this.zoom(1);
+                await this.commit(await toBlob(drawCanvas(image.width, image.height, ctx => {
+                    ctx.drawImage(image, 0, 0);
+                })));
+            } catch (e) {
+                message = $t('Couldn’t read the image: %1').replace('%1', files[0].name);
+                type = 'error';
+            }
+
+            require(['Melios_PageBuilder/js/utils/toast'], toast => toast[type](message));
         },
 
         applyCrop: async function () {
