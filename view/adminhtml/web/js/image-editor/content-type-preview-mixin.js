@@ -49,7 +49,7 @@ define([
                                     .setGalleryModel(false)
                                     .showImageEditorByData({
                                         image_url: url,
-                                        path: path,
+                                        path: decodeURIComponent(path),
                                     });
                             });
                         },
