@@ -221,6 +221,11 @@ define([
 
                 this.naturalWidth(image.naturalWidth);
                 this.naturalHeight(image.naturalHeight);
+
+                if (image.naturalWidth !== image.naturalHeight) {
+                    this.portrait(image.naturalHeight > image.naturalWidth);
+                }
+
                 this.imageWidth(image.naturalWidth);
                 this.imageHeight(image.naturalHeight);
                 this.fitRatio = cropper.getCanvasData().width / image.naturalWidth;
