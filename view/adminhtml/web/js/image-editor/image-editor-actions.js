@@ -286,6 +286,8 @@ define([
         reloadStageImagesByName: function (imageName) {
             var re = new RegExp(`(${imageName})(\\?[^)"']*)?`, 'g');
 
+            $(document).trigger('melios:image-editor:overwrite-after', { fileName: imageName });
+
             $('.pagebuilder-stage').find(`[src*="/${imageName}"]`).each(function () {
                 var url = new URL(this.src);
 
