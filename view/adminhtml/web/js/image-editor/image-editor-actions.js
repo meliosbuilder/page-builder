@@ -20,6 +20,21 @@ define([
             .replace(/=/g, '-');
     }
 
+    function isDirectiveOf(src, imageName) {
+        var directive = src.match(/\/___directive\/([^/?]+)/)?.[1];
+
+        try {
+            return !!directive && atob(
+                decodeURIComponent(directive)
+                    .replace(/-/g, '+')
+                    .replace(/_/g, '/')
+                    .replace(/[,~]/g, '=')
+            ).includes('/' + imageName);
+        } catch (e) {
+            return false;
+        }
+    }
+
     return ImageActions.extend({
         defaults: {
             template: 'Melios_PageBuilder/image-editor/actions',
@@ -288,7 +303,9 @@ define([
 
             $(document).trigger('melios:image-editor:overwrite-after', { fileName: imageName });
 
-            $('.pagebuilder-stage').find(`[src*="/${imageName}"]`).each(function () {
+            $('.pagebuilder-stage').add($('.tox-edit-area__iframe').contents()).find('[src]').filter(function () {
+                return this.src?.includes('/' + imageName) || isDirectiveOf(this.src || '', imageName);
+            }).each(function () {
                 var url = new URL(this.src);
 
                 url.searchParams.set('mls', Math.random());
