@@ -40,6 +40,7 @@
             <!-- ko foreach: { data: actionsList, as: 'action' } -->
             <button type="button" data-bind="
                 click: $parent[action.handler].bind($parent),
+                enable: $parent.isActionEnabled(action),
                 attr: { class: action.classes, id: 'image-details-action-' + action.name, title: $parent.actionTitle(action) }
             ">
                 <span data-bind="text: $parent.actionTitle(action)"></span>

@@ -105,6 +105,10 @@ define([
             return $t(action.title);
         },
 
+        isActionEnabled: function (action) {
+            return !['save', 'save_as'].includes(action.name) || !!this.editor()?.history().length;
+        },
+
         meliosSaveImage: function () {
             this.meliosSave();
         },
@@ -112,7 +116,7 @@ define([
         meliosSave: async function (imageName) {
             var editor = this.meliosEditor(),
                 isNewImage = !!imageName,
-                ext, type;
+                ext, type, blob;
 
             if (imageName && imageName.includes('.')) {
                 var maybeExt = imageName.split('.').at(-1);
@@ -142,7 +146,23 @@ define([
 
             this.clearUploadErrors();
             $('body').trigger('processStart');
-            this.triggerFileSubmit(await editor.getOutputBlob(type), imageName, isNewImage);
+
+            try {
+                blob = await editor.getOutputBlob(type);
+            } catch (e) {
+                console.error(e);
+            }
+
+            if (!blob) {
+                $('body').trigger('processStop');
+                require(['Melios_PageBuilder/js/utils/toast'], toast => {
+                    toast.error($t('Unable to save the image.'));
+                });
+
+                return;
+            }
+
+            this.triggerFileSubmit(blob, imageName, isNewImage);
         },
 
         triggerFileSubmit: function (blob, imageName, isNewImage) {
