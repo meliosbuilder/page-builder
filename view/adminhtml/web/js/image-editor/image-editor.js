@@ -126,14 +126,16 @@ define([
             this.sizeChangeLabel = ko.pureComputed(() => {
                 return formatBytes(this.getFileSize() || 0) + ' → ' + this.outputSizeLabel();
             });
-            this.saveExt = ko.pureComputed(() => this.outputFormat() === 'webp' ? 'webp' : this.fileExt());
+            this.saveExt = ko.pureComputed(() => {
+                return this.outputFormat() === 'webp' ? 'webp' : this.getSaveExt(this.fileExt());
+            });
             // Settings of another format (quality of a PNG) change nothing
             this.isOptimized = ko.pureComputed(() => {
                 return this.outputFormat() !== 'original' ||
                     this.isLossy() && this.quality() !== null ||
                     this.saveExt() === 'png' && this.reduceColors();
             });
-            this.isLossy = ko.pureComputed(() => ['jpg', 'jpeg', 'webp', 'avif'].includes(this.saveExt()));
+            this.isLossy = ko.pureComputed(() => ['jpg', 'jpeg', 'webp'].includes(this.saveExt()));
             this.qualityField = ko.pureComputed({
                 read: () => this.quality() ?? 92,
                 write: value => this.quality(+value)
@@ -718,8 +720,12 @@ define([
             return drawCanvas(width, height, ctx => ctx.drawImage(source, 0, 0, width, height));
         },
 
+        getSaveExt: function (ext) {
+            return !ext || ['jpg', 'jpeg', 'png', 'webp'].includes(ext) ? ext : 'webp';
+        },
+
         getOutputType: function (ext) {
-            return 'image/' + (ext === 'svg' ? 'webp' : ext).replace('jpg', 'jpeg');
+            return 'image/' + ext.replace('jpg', 'jpeg');
         },
 
         encode: async function (source, type) {
@@ -785,7 +791,9 @@ define([
             this.previewToken = token;
             this.preview(null);
 
-            if (!current || !this.fileExt() || !optimized && !this.historyIndex()) {
+            if (!current || !this.fileExt() ||
+                !optimized && !this.historyIndex() && this.saveExt() === this.fileExt()
+            ) {
                 this.outputSize(current ? this.getFileSize() : null);
 
                 return this.syncPicture();

@@ -116,24 +116,20 @@ define([
         meliosSave: async function (imageName) {
             var editor = this.meliosEditor(),
                 isNewImage = !!imageName,
-                ext, type, blob;
+                typedExt, ext, type, blob;
 
             if (imageName && imageName.includes('.')) {
                 var maybeExt = imageName.split('.').at(-1);
 
                 if (['jpg', 'jpeg', 'avif', 'webp', 'svg', 'png', 'gif', 'tiff', 'bmp'].includes(maybeExt)) {
-                    ext = maybeExt;
+                    typedExt = maybeExt;
                 }
             }
 
-            ext = ext || editor.saveExt() || 'webp';
+            ext = editor.getSaveExt(typedExt || editor.saveExt() || 'webp');
             imageName = imageName || editor.getFileName();
-            if (!isNewImage && ext !== editor.fileExt()) {
+            if (ext !== (isNewImage ? typedExt || ext : editor.fileExt())) {
                 imageName = imageName.replace(/\.[^.]+$/, '');
-            }
-            if (ext === 'svg') {
-                ext = 'webp';
-                imageName = imageName.replace(/\.svg$/, '.webp');
             }
             type = editor.getOutputType(ext);
 

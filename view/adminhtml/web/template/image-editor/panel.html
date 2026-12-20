@@ -174,7 +174,7 @@
             <span data-bind="i18n: 'Optimize'"></span>
         </button>
         <div class="mls-ie-section-body" data-bind="visible: section() === 'optimize'">
-            <!-- ko if: canEncodeWebp && fileExt() && fileExt() !== 'webp' -->
+            <!-- ko if: canEncodeWebp && ['jpg', 'jpeg', 'png'].includes(fileExt()) -->
             <div class="mls-ie-field">
                 <span class="mls-ie-label" data-bind="i18n: 'Format'"></span>
                 <div class="mls-ie-switch" role="group" data-bind="attr: { 'aria-label': $t('Format') }">
