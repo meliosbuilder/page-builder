@@ -68,6 +68,7 @@ define([
             target: '#melios-image-editor-canvas',
             undoTitle: $t('Undo') + (isMac ? ' (⌘Z)' : ' (Ctrl+Z)'),
             redoTitle: $t('Redo') + (isMac ? ' (⇧⌘Z)' : ' (Ctrl+Y)'),
+            maxSize: 16384,
             history: [],
             historyIndex: 0,
             section: 'crop',
@@ -206,6 +207,7 @@ define([
                     height = this.resizeHeight();
 
                 return Number.isInteger(width) && Number.isInteger(height) && width > 0 && height > 0 &&
+                    width <= this.maxSize && height <= this.maxSize &&
                     (width !== this.naturalWidth() || height !== this.naturalHeight());
             });
             this.resizeMode.subscribe(this.seedResize, this);
@@ -429,6 +431,14 @@ define([
 
         commit: function (blob) {
             if (this.busy) {
+                return;
+            }
+
+            if (!blob) {
+                require(['Melios_PageBuilder/js/utils/toast'], toast => {
+                    toast.error($t('The image is too large to process.'));
+                });
+
                 return;
             }
 

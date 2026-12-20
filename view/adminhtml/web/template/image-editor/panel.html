@@ -131,7 +131,7 @@
                             event: { pointerdown: scrubSize.bind($data, 'resizeWidth'), dblclick: resetSize.bind($data, 'resizeWidth') },
                             attr: { title: $t('Drag to change') }
                         "></span>
-                        <input id="mls-ie-width" type="number" min="1" step="1" class="admin__control-text" data-bind="textInput: resizeWidthField"/>
+                        <input id="mls-ie-width" type="number" min="1" step="1" class="admin__control-text" data-bind="textInput: resizeWidthField, attr: { max: maxSize }"/>
                         <label class="admin__addon-suffix" for="mls-ie-width"><span>px</span></label>
                     </div>
                 </div>
@@ -153,7 +153,7 @@
                             event: { pointerdown: scrubSize.bind($data, 'resizeHeight'), dblclick: resetSize.bind($data, 'resizeHeight') },
                             attr: { title: $t('Drag to change') }
                         "></span>
-                        <input id="mls-ie-height" type="number" min="1" step="1" class="admin__control-text" data-bind="textInput: resizeHeightField"/>
+                        <input id="mls-ie-height" type="number" min="1" step="1" class="admin__control-text" data-bind="textInput: resizeHeightField, attr: { max: maxSize }"/>
                         <label class="admin__addon-suffix" for="mls-ie-height"><span>px</span></label>
                     </div>
                 </div>
