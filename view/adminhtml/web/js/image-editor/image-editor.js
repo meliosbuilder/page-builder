@@ -908,6 +908,7 @@ define([
                         toggleDragModeOnDblclick: false,
                         minCropBoxWidth: 0,
                         minCropBoxHeight: 0,
+                        checkOrientation: false,
                     },
                 });
                 this.uppyDeferred.resolve(this.uppy);
