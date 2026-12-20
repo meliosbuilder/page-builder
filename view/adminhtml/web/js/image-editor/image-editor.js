@@ -146,17 +146,20 @@ define([
                     this.saveExt() === 'png' && this.reduceColors();
             });
             this.isLossy = ko.pureComputed(() => ['jpg', 'jpeg', 'webp'].includes(this.saveExt()));
+            this.isSlow = ko.pureComputed(() => this.saveExt() === 'png' && this.reduceColors());
             this.qualityField = ko.pureComputed({
                 read: () => this.quality() ?? 92,
                 write: value => this.quality(+value)
             });
             this.qualityLabel = ko.pureComputed(() => this.quality() === null ? $t('Auto') : this.quality() + '%');
+            this.encoded = new WeakMap();
             ko.pureComputed(() => [
                 this.history()[this.historyIndex()],
                 this.fileExt(),
                 this.outputFormat(),
                 this.quality(),
-                this.reduceColors()
+                this.reduceColors(),
+                this.isSlow() && this.section() === 'optimize'
             ]).extend({ deferred: true }).subscribe(this.updatePreview, this);
 
             this.ratioOptions = ko.pureComputed(() => ratios.map(ratio => {
@@ -865,7 +868,9 @@ define([
         updatePreview: async function () {
             var current = this.history()[this.historyIndex()],
                 optimized = this.isOptimized(),
-                slow = this.saveExt() === 'png' && this.reduceColors(),
+                slow = this.isSlow(),
+                key = [this.saveExt(), this.quality(), this.reduceColors()].join(),
+                cached = this.encoded.get(current),
                 token = {},
                 blob;
 
@@ -880,29 +885,41 @@ define([
                 return this.syncPicture();
             }
 
-            this.outputSize(null);
+            if (cached?.key === key) {
+                blob = cached.blob;
+            } else if (!optimized && this.saveExt() === 'png') {
+                blob = current;
+            } else {
+                this.outputSize(null);
 
-            if (slow) {
-                $('body').trigger('processStart');
-            }
-
-            try {
-                if (slow) {
-                    // Let the loader paint: color reduction blocks the page
-                    await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)));
+                if (slow && this.section() !== 'optimize') {
+                    return this.syncPicture();
                 }
 
-                blob = await withBitmap(current, image => {
-                    return this.encode(image, this.getOutputType(this.saveExt()));
-                });
-            } finally {
                 if (slow) {
-                    $('body').trigger('processStop');
+                    $('body').trigger('processStart');
                 }
-            }
 
-            if (this.previewToken !== token) {
-                return;
+                try {
+                    if (slow) {
+                        // Let the loader paint: color reduction blocks the page
+                        await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)));
+                    }
+
+                    blob = await withBitmap(current, image => {
+                        return this.encode(image, this.getOutputType(this.saveExt()));
+                    });
+                } finally {
+                    if (slow) {
+                        $('body').trigger('processStop');
+                    }
+                }
+
+                if (this.previewToken !== token) {
+                    return;
+                }
+
+                this.encoded.set(current, { key, blob });
             }
 
             this.outputSize(blob.size);
@@ -1011,6 +1028,7 @@ define([
                     width: '100%',
                     height: 'calc(100vh - 97px)',
                     disableStatusBar: true,
+                    disableThumbnailGenerator: true,
                 });
                 this.uppy.use(Uppy.ImageEditor, {
                     actions: {
