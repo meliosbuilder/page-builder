@@ -174,14 +174,14 @@
             <span data-bind="i18n: 'Optimize'"></span>
         </button>
         <div class="mls-ie-section-body" data-bind="visible: section() === 'optimize'">
-            <!-- ko if: outputExt() && outputExt() !== 'webp' -->
+            <!-- ko if: fileExt() && fileExt() !== 'webp' -->
             <div class="mls-ie-field">
                 <span class="mls-ie-label" data-bind="i18n: 'Format'"></span>
                 <div class="mls-ie-switch" role="group" data-bind="attr: { 'aria-label': $t('Format') }">
                     <button type="button" data-bind="
                         css: { active: outputFormat() === 'original' },
                         click: outputFormat.bind(null, 'original'),
-                        text: outputExt().toUpperCase(),
+                        text: fileExt().toUpperCase(),
                         attr: { 'aria-pressed': outputFormat() === 'original' }
                     "></button>
                     <button type="button" data-bind="
@@ -193,7 +193,7 @@
             </div>
             <!-- /ko -->
 
-            <!-- ko if: previewExt() === 'png' -->
+            <!-- ko if: saveExt() === 'png' -->
             <div class="mls-ie-field">
                 <span class="mls-ie-label" data-bind="i18n: 'Colors'"></span>
                 <div class="mls-ie-switch" role="group" data-bind="attr: { 'aria-label': $t('Colors') }">
@@ -226,10 +226,6 @@
             <!-- /ko -->
 
             <p class="mls-ie-note" data-bind="text: sizeChangeLabel"></p>
-
-            <button type="button" class="action-secondary mls-ie-apply" data-bind="click: applyOptimization, enable: preview">
-                <span data-bind="i18n: 'Apply'"></span>
-            </button>
         </div>
     </section>
 

@@ -124,40 +124,26 @@ define([
             this.sizeChangeLabel = ko.pureComputed(() => {
                 return formatBytes(this.getFileSize() || 0) + ' → ' + this.outputSizeLabel();
             });
-            // Format of the last applied optimization, or of the original file
-            this.outputExt = ko.pureComputed(() => {
-                var applied = this.history().slice(0, this.historyIndex() + 1).findLast(blob => blob.meliosOptimized);
-
-                if (!applied || applied.type === this.getOutputType(this.fileExt())) {
-                    return this.fileExt();
-                }
-
-                return applied.type.split('/').at(-1);
-            });
-            this.previewExt = ko.pureComputed(() => this.outputFormat() === 'webp' ? 'webp' : this.outputExt());
+            this.saveExt = ko.pureComputed(() => this.outputFormat() === 'webp' ? 'webp' : this.fileExt());
             // Settings of another format (quality of a PNG) change nothing
             this.isOptimized = ko.pureComputed(() => {
                 return this.outputFormat() !== 'original' ||
                     this.isLossy() && this.quality() !== null ||
-                    this.previewExt() === 'png' && this.reduceColors();
+                    this.saveExt() === 'png' && this.reduceColors();
             });
-            // Unapplied optimization is saved too, same as an unapplied crop
-            this.saveExt = ko.pureComputed(() => this.isOptimized() ? this.previewExt() : this.outputExt());
-            this.isLossy = ko.pureComputed(() => ['jpg', 'jpeg', 'webp', 'avif'].includes(this.previewExt()));
+            this.isLossy = ko.pureComputed(() => ['jpg', 'jpeg', 'webp', 'avif'].includes(this.saveExt()));
             this.qualityField = ko.pureComputed({
                 read: () => this.quality() ?? 92,
                 write: value => this.quality(+value)
             });
             this.qualityLabel = ko.pureComputed(() => this.quality() === null ? $t('Auto') : this.quality() + '%');
-            ko.pureComputed(() => this.history()[this.historyIndex()]).subscribe(() => {
-                // Undo, redo or another edit replaces the image shown as a preview
-                this.preview(null);
-                this.resetOptimization();
-                this.updateOutputSize();
-            });
-            ko.pureComputed(() => [this.outputFormat(), this.quality(), this.reduceColors()])
-                .extend({ deferred: true })
-                .subscribe(this.updatePreview, this);
+            ko.pureComputed(() => [
+                this.history()[this.historyIndex()],
+                this.fileExt(),
+                this.outputFormat(),
+                this.quality(),
+                this.reduceColors()
+            ]).extend({ deferred: true }).subscribe(this.updatePreview, this);
 
             this.ratioOptions = ko.pureComputed(() => ratios.map(ratio => {
                 var value = this.ratioValue(ratio),
@@ -182,10 +168,10 @@ define([
             });
             this.zoomLabel = ko.pureComputed(() => Math.round(this.zoom() * 100) + '%');
             this.section.subscribe(this.syncCropBox, this);
-            this.section.subscribe(section => section === 'optimize' || this.resetOptimization());
-            // Press and hold the image to compare with the original, like in photo apps
+            this.section.subscribe(this.syncPicture, this);
+            // Press and hold the image to compare with the uncompressed one, like in photo apps
             $(document).on('pointerdown', this.target, e => {
-                if (e.button === 0 && this.preview()) {
+                if (e.button === 0 && this.section() === 'optimize' && this.preview()) {
                     this.compareOriginal(true);
                     $(document).on('pointerup.mlsCompare pointercancel.mlsCompare', () => {
                         $(document).off('.mlsCompare');
@@ -340,6 +326,8 @@ define([
         },
 
         getCropper: async function () {
+            await this.pictureLoaded;
+
             return (await this.getUppy()).getPlugin('ImageEditor').cropper;
         },
 
@@ -751,111 +739,96 @@ define([
             return new Blob([UPNG.encode([data], canvas.width, canvas.height, 256)], { type: 'image/png' });
         },
 
-        updateOutputSize: async function () {
-            var blob = this.history()[this.historyIndex()],
-                type = this.getOutputType(this.outputExt()),
-                token = {};
-
-            this.outputSizeToken = token;
-
-            if (!blob || !this.fileExt() || !this.historyIndex()) {
-                return this.outputSize(blob ? this.getFileSize() : null);
-            }
-
-            if (blob.meliosOptimized && blob.type === type) {
-                return this.outputSize(blob.size);
-            }
-
-            this.outputSize(null);
-            blob = await this.encode(await createImageBitmap(blob), type);
-
-            if (this.outputSizeToken === token) {
-                this.outputSize(blob.size);
-            }
-        },
-
         resetOptimization: function () {
             this.outputFormat('original');
             this.quality(null);
             this.reduceColors(false);
         },
 
-        // Shows the image as it will be saved with the chosen settings, without changing the history
+        // Encodes the image as it will be saved. The history keeps the uncompressed image
         updatePreview: async function () {
             var current = this.history()[this.historyIndex()],
+                optimized = this.isOptimized(),
+                slow = this.saveExt() === 'png' && this.reduceColors(),
                 token = {},
                 blob;
 
             this.previewToken = token;
+            this.preview(null);
 
-            if (!this.isOptimized() || !current) {
-                if (this.preview()) {
-                    this.preview(null);
-                    this.showPicture(current);
-                }
+            if (!current || !this.fileExt() || !optimized && !this.historyIndex()) {
+                this.outputSize(current ? this.getFileSize() : null);
 
-                return this.updateOutputSize();
+                return this.syncPicture();
             }
 
-            this.outputSizeToken = token;
             this.outputSize(null);
-            $('body').trigger('processStart');
+
+            if (slow) {
+                $('body').trigger('processStart');
+            }
 
             try {
-                // Let the loader paint: color reduction blocks the page
-                await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)));
-                blob = await this.encode(await createImageBitmap(current), this.getOutputType(this.previewExt()));
+                if (slow) {
+                    // Let the loader paint: color reduction blocks the page
+                    await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)));
+                }
+
+                blob = await this.encode(await createImageBitmap(current), this.getOutputType(this.saveExt()));
             } finally {
-                $('body').trigger('processStop');
+                if (slow) {
+                    $('body').trigger('processStop');
+                }
             }
 
             if (this.previewToken !== token) {
                 return;
             }
 
-            blob.meliosOptimized = true;
-            this.preview(blob);
-            this.comparing = false;
             this.outputSize(blob.size);
-            this.showPicture(blob);
-        },
 
-        // Hold to see the image before the optimization: swaps only the picture, the view stays
-        compareOriginal: function (show) {
-            var blob = show ? this.history()[this.historyIndex()] : this.preview();
-
-            if (!blob || !!this.comparing === show) {
-                return;
+            if (optimized) {
+                this.preview(blob);
             }
 
+            this.syncPicture();
+        },
+
+        compareOriginal: function (show) {
             this.comparing = show;
-            this.showPicture(blob);
+            this.syncPicture();
+        },
+
+        // Cropper reads pixels of the shown picture: the compressed one is shown in its section only
+        syncPicture: function () {
+            var blob = this.section() === 'optimize' && !this.comparing && this.preview() ||
+                this.history()[this.historyIndex()];
+
+            if (blob && this.shownBlob && blob !== this.shownBlob) {
+                this.showPicture(blob);
+            }
         },
 
         // Swaps a picture of the same size without reloading the editor, which flashes the crop box
         showPicture: function (blob) {
+            var images = $(this.target).find('.cropper-canvas img, .cropper-view-box img');
+
             URL.revokeObjectURL(this.pictureUrl);
+            this.shownBlob = blob;
             this.pictureUrl = URL.createObjectURL(blob);
-            $(this.target).find('.cropper-canvas img, .cropper-view-box img').attr('src', this.pictureUrl);
+            images.attr('src', this.pictureUrl);
+            this.pictureLoaded = images[0]?.decode().catch(() => {});
         },
 
-        applyOptimization: function () {
+        getOutputBlob: async function (type) {
             var blob = this.preview();
 
-            // commit() resets the settings and the preview
-            return blob && this.commit(blob);
-        },
-
-        // Applied or previewed optimization is uploaded as is: encoding it again loses quality
-        // and a 256-color PNG would come back as a full-color one
-        getOutputBlob: async function (type) {
-            var blob = this.preview() || this.history()[this.historyIndex()];
-
-            if (blob.meliosOptimized && blob.type === type && !this.cropChanged() && !this.resizePending()) {
-                return blob;
+            if (!this.isOptimized() || this.cropChanged() || this.resizePending()) {
+                return this.encode(await this.getOutputCanvas(), type);
             }
 
-            return this.encode(await this.getOutputCanvas(), type);
+            return blob?.type === type ? blob :
+                this.encode(await createImageBitmap(this.history()[this.historyIndex()]), type);
         },
 
         getOutputCanvas: async function () {
@@ -873,6 +846,8 @@ define([
         },
 
         setBlob: async function (blob) {
+            this.shownBlob = null;
+
             return new Promise(resolve => {
                 $(this.target).css('opacity', 0);
                 this.getUppy().then(async uppy => {
@@ -886,6 +861,8 @@ define([
                     setTimeout(() => {
                         $(this.target).one('ready', () => {
                             $(this.target).css('opacity', '');
+                            this.shownBlob = blob;
+                            this.syncPicture();
                             resolve();
                         });
                         uppy.getPlugin('Dashboard').openFileEditor(uppy.getFiles().at(-1));
