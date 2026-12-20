@@ -168,7 +168,10 @@ define([
         triggerFileSubmit: function (blob, imageName, isNewImage) {
             var editor = this.meliosEditor(),
                 file = new File([blob], imageName, { type: blob.type }),
-                dt = new DataTransfer();
+                dt = new DataTransfer(),
+                input = editor.inputField,
+                parent = input?.parentElement,
+                index = $(input).index();
 
             if (editor.saveHandler) {
                 this.meliosUpload(file, isNewImage, editor.saveHandler);
@@ -191,9 +194,15 @@ define([
 
             $(document).one('melios:uppy:upload-error.meliosImageEditorSave', onError);
             $(document).one('melios:uppy:upload-success.meliosImageEditorSave', (e, f, response) => {
-                var fileName = response.body?.file || response.body?.name;
+                var fileName = response?.body?.file || response?.body?.name;
 
-                if (response.body?.error || !fileName && !response.body?.success) {
+                if (response?.body?.error || !fileName && !response?.body?.success) {
+                    if (this.gallery) {
+                        require(['Melios_PageBuilder/js/utils/toast'], toast => {
+                            toast.error(response?.body?.message || $t('Unable to save the image.'));
+                        });
+                    }
+
                     return onError();
                 }
 
@@ -210,8 +219,12 @@ define([
             });
 
             dt.items.add(file);
-            editor.inputField.files = dt.files;
-            editor.inputField.dispatchEvent(new Event('change', { bubbles: true }));
+            input.files = dt.files;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+
+            if (parent && !parent.contains(input)) {
+                editor.inputField = parent.children[index];
+            }
 
             if (this.gallery) {
                 var selected = this.gallery.getSelected(),

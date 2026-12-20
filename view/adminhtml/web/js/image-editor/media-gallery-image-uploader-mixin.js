@@ -1,8 +1,9 @@
 define([
     'jquery',
+    'mage/translate',
     'mage/utils/wrapper',
     'Melios_PageBuilder/js/image-editor/uppy-mixin'
-], function ($, wrapper, uppyMixin) {
+], function ($, $t, wrapper, uppyMixin) {
     'use strict';
 
     var uploadData = false;
@@ -41,21 +42,41 @@ define([
             initializeFileUpload: function () {
                 this._super();
 
-                var fileupload = $(this.imageUploadInputSelector).data('blueimpFileupload');
+                var input = $(this.imageUploadInputSelector),
+                    fileupload = input.data('blueimpFileupload');
 
-                if (fileupload?.options.formData && uploadData) {
-                    fileupload.options.formData = wrapper.wrap(
-                        fileupload?.options.formData,
-                        function (o, form) {
-                            return o(form).concat(
-                                [{
-                                    name: 'melios_allow_overwrite',
-                                    value: +!uploadData.isNewImage
-                                }]
-                            );
-                        }
-                    );
+                if (!fileupload) {
+                    return;
                 }
+
+                fileupload.options.formData = wrapper.wrap(
+                    fileupload.options.formData,
+                    function (o, form) {
+                        return o(form).concat(uploadData ? [{
+                            name: 'melios_allow_overwrite',
+                            value: +!uploadData.isNewImage
+                        }] : []);
+                    }
+                );
+
+                input.off('.meliosImageEditor')
+                    .on('fileuploaddone.meliosImageEditor', (e, data) => {
+                        $(document).trigger('melios:uppy:upload-success', [
+                            data.files[0],
+                            {
+                                body: data.jqXHR.responseJSON
+                            }
+                        ]);
+                    })
+                    .on('fileuploadfail.meliosImageEditor', (e, data) => {
+                        var status = data.jqXHR?.status;
+
+                        this.hideLoader();
+                        $(document).trigger('melios:uppy:upload-error');
+                        require(['Melios_PageBuilder/js/utils/toast'], toast => {
+                            toast.error($t('Unable to upload the file.') + (status ? ` (${status})` : ''));
+                        });
+                    });
             },
         });
     };
