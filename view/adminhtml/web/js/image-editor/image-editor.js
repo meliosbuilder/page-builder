@@ -418,13 +418,28 @@ define([
             window.focus();
 
             (async () => {
-                const session = this.session;
-                const url = this.image().image_url.replace('/.renditions/', '/');
-                const res = await fetch(url, { cache: 'no-cache' });
-                const blob = await res.blob();
-                const type = res.headers.get('content-type');
+                var session = this.session,
+                    url = this.image().image_url.replace('/.renditions/', '/'),
+                    res = await fetch(url, { cache: 'no-cache' }).catch(() => null),
+                    blob, type;
+
+                if (!res?.ok && url !== this.image().image_url) {
+                    res = await fetch(this.image().image_url, { cache: 'no-cache' }).catch(() => null);
+                }
+
+                type = res?.ok && res.headers.get('content-type') || '';
+                blob = type.startsWith('image/') && await res.blob().catch(() => null);
 
                 if (this.session !== session) {
+                    return;
+                }
+
+                if (!blob) {
+                    this.closeImageDetailsModal();
+                    require(['Melios_PageBuilder/js/utils/toast'], toast => {
+                        toast.error($t('Unable to load the image.'));
+                    });
+
                     return;
                 }
 
@@ -520,7 +535,7 @@ define([
 
             this.history.splice(this.historyIndex() + 1, Infinity, blob);
 
-            return this.show(this.historyIndex() + 1);
+            return this.show(this.historyIndex() + 1).then(() => true);
         },
 
         reset: function () {
@@ -595,9 +610,11 @@ define([
             }
 
             try {
-                await this.edit(() => withBitmap(files[0], image => {
+                if (!await this.edit(() => withBitmap(files[0], image => {
                     return toBlob(drawCanvas(image.width, image.height, ctx => ctx.drawImage(image, 0, 0)));
-                }), true);
+                }), true)) {
+                    return;
+                }
             } catch (e) {
                 message = $t('Couldn’t read the image: %1').replace('%1', files[0].name);
                 type = 'error';
