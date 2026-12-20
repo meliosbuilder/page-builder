@@ -475,6 +475,7 @@ define([
 
             try {
                 await this.setBlob(this.history()[index]);
+                await this.updateView();
             } finally {
                 this.busy = false;
             }
@@ -540,9 +541,8 @@ define([
         },
 
         flip: function (axis) {
-            this.straighten(-this.straighten());
-
             return this.transform((ctx, image) => {
+                this.straighten(-this.straighten());
                 ctx.translate(axis === 'x' ? image.width : 0, axis === 'y' ? image.height : 0);
                 ctx.scale(axis === 'x' ? -1 : 1, axis === 'y' ? -1 : 1);
                 ctx.drawImage(image, 0, 0);
@@ -550,13 +550,26 @@ define([
         },
 
         transform: async function (draw, swapSides) {
-            var image = await createImageBitmap(this.history()[this.historyIndex()]);
+            var image, blob;
 
-            return this.commit(await toBlob(drawCanvas(
-                swapSides ? image.height : image.width,
-                swapSides ? image.width : image.height,
-                ctx => draw(ctx, image)
-            )));
+            if (this.busy) {
+                return;
+            }
+
+            this.busy = true;
+
+            try {
+                image = await createImageBitmap(this.history()[this.historyIndex()]);
+                blob = await toBlob(drawCanvas(
+                    swapSides ? image.height : image.width,
+                    swapSides ? image.width : image.height,
+                    ctx => draw(ctx, image)
+                ));
+            } finally {
+                this.busy = false;
+            }
+
+            return this.commit(blob);
         },
 
         updateView: async function () {
@@ -835,7 +848,13 @@ define([
         },
 
         getOutputBlob: async function (type) {
-            var blob = this.preview();
+            var blob;
+
+            while (this.busy && !this.aiGenerating?.()) {
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+
+            blob = this.preview();
 
             if (!this.isOptimized() || this.cropChanged() || this.resizePending()) {
                 return this.encode(await this.getOutputCanvas(), type);
