@@ -162,7 +162,10 @@ define([
             }));
             this.aspectRatio = ko.pureComputed(() => this.ratioValue(_.findWhere(ratios, { key: this.ratio() })));
             this.aspectRatio.subscribe(value => {
-                this.getCropper().then(cropper => cropper.setAspectRatio(value));
+                this.getCropper().then(cropper => {
+                    cropper.setAspectRatio(value);
+                    this.fitCropBox(cropper);
+                });
             });
 
             this.straightenLabel = ko.pureComputed(() => +this.straighten() + '°');
@@ -308,6 +311,7 @@ define([
                         this.getCropper().then(cropper => {
                             cropper.crop();
                             cropper.setCropBoxData(cropper.getCanvasData());
+                            this.fitCropBox(cropper);
                         });
                         break;
 
@@ -623,6 +627,7 @@ define([
                 cropper.clear();
                 cropper.setAspectRatio(this.aspectRatio());
                 cropper.crop();
+                this.fitCropBox(cropper);
                 return;
             }
 
@@ -631,6 +636,30 @@ define([
             cropper.disable();
             this.straighten(0);
             this.zoom(1);
+        },
+
+        fitCropBox: function (cropper) {
+            var scale = this.fitRatio * this.zoom(),
+                canvas = cropper.getCanvasData(),
+                width = this.naturalWidth() * scale,
+                height = this.naturalHeight() * scale,
+                ratio = this.aspectRatio();
+
+            if (!+this.straighten()) {
+                return;
+            }
+
+            if (ratio) {
+                width = Math.min(width, height * ratio);
+                height = width / ratio;
+            }
+
+            cropper.setCropBoxData({
+                left: canvas.left + (canvas.width - width) / 2,
+                top: canvas.top + (canvas.height - height) / 2,
+                width,
+                height
+            });
         },
 
         renderCanvasPreview: async function () {
