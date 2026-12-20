@@ -384,14 +384,12 @@ define([
                 return;
             }
 
-            this.history([]);
-            this.historyIndex(0);
+            this.release();
             this.section('crop');
             this.ratio('free');
             this.portrait(false);
             this.resizeMode('scale');
             this.fileExt(null);
-            this.preview(null);
             this.resetOptimization();
             this.straighten(0);
             this.zoom(1);
@@ -402,10 +400,15 @@ define([
             window.focus();
 
             (async () => {
+                const session = this.session;
                 const url = this.image().image_url.replace('/.renditions/', '/');
                 const res = await fetch(url, { cache: 'no-cache' });
                 const blob = await res.blob();
                 const type = res.headers.get('content-type');
+
+                if (this.session !== session) {
+                    return;
+                }
 
                 $(this.target).css('opacity', '');
                 this.image().content_type = type.split('/').at(-1).replace('jpeg', 'jpg');
@@ -414,6 +417,14 @@ define([
                 this.history([blob]);
                 this.setBlob(blob);
             })();
+        },
+
+        release: function () {
+            this.session = {};
+            this.busy = false;
+            this.history([]);
+            this.historyIndex(0);
+            this.preview(null);
         },
 
         copyImageDimensions: function () {
@@ -430,8 +441,38 @@ define([
             });
         },
 
+        edit: async function (render, resetView) {
+            var session = this.session,
+                blob;
+
+            if (this.busy || !this.history().length) {
+                return;
+            }
+
+            this.busy = true;
+
+            try {
+                blob = await render();
+            } finally {
+                if (this.session === session) {
+                    this.busy = false;
+                }
+            }
+
+            if (this.session !== session) {
+                return;
+            }
+
+            if (resetView && blob) {
+                this.straighten(0);
+                this.zoom(1);
+            }
+
+            return this.commit(blob);
+        },
+
         commit: function (blob) {
-            if (this.busy) {
+            if (this.busy || !this.history().length) {
                 return;
             }
 
@@ -474,6 +515,8 @@ define([
         },
 
         show: async function (index) {
+            var session = this.session;
+
             if (this.busy) {
                 return;
             }
@@ -485,7 +528,9 @@ define([
                 await this.setBlob(this.history()[index]);
                 await this.updateView();
             } finally {
-                this.busy = false;
+                if (this.session === session) {
+                    this.busy = false;
+                }
             }
         },
 
@@ -509,20 +554,18 @@ define([
 
         pasteImages: async function (files) {
             var message = $t('Image replaced'),
-                type = 'show',
-                image;
+                type = 'show';
 
             if (this.busy || !this.history().length) {
                 return;
             }
 
             try {
-                image = await createImageBitmap(files[0]);
-                this.straighten(0);
-                this.zoom(1);
-                await this.commit(await toBlob(drawCanvas(image.width, image.height, ctx => {
-                    ctx.drawImage(image, 0, 0);
-                })));
+                await this.edit(async () => {
+                    var image = await createImageBitmap(files[0]);
+
+                    return toBlob(drawCanvas(image.width, image.height, ctx => ctx.drawImage(image, 0, 0)));
+                }, true);
             } catch (e) {
                 message = $t('Couldn’t read the image: %1').replace('%1', files[0].name);
                 type = 'error';
@@ -531,13 +574,8 @@ define([
             require(['Melios_PageBuilder/js/utils/toast'], toast => toast[type](message));
         },
 
-        applyCrop: async function () {
-            var blob = await toBlob((await this.getCropper()).getCroppedCanvas());
-
-            this.straighten(0);
-            this.zoom(1);
-
-            return this.commit(blob);
+        applyCrop: function () {
+            return this.edit(async () => toBlob((await this.getCropper()).getCroppedCanvas()), true);
         },
 
         rotate: function (degrees) {
@@ -557,27 +595,16 @@ define([
             });
         },
 
-        transform: async function (draw, swapSides) {
-            var image, blob;
+        transform: function (draw, swapSides) {
+            return this.edit(async () => {
+                var image = await createImageBitmap(this.history()[this.historyIndex()]);
 
-            if (this.busy) {
-                return;
-            }
-
-            this.busy = true;
-
-            try {
-                image = await createImageBitmap(this.history()[this.historyIndex()]);
-                blob = await toBlob(drawCanvas(
+                return toBlob(drawCanvas(
                     swapSides ? image.height : image.width,
                     swapSides ? image.width : image.height,
                     ctx => draw(ctx, image)
                 ));
-            } finally {
-                this.busy = false;
-            }
-
-            return this.commit(blob);
+            });
         },
 
         updateView: async function () {
@@ -731,7 +758,7 @@ define([
                 return;
             }
 
-            return this.commit(await toBlob(await this.getResizedCanvas()));
+            return this.edit(async () => toBlob(await this.getResizedCanvas()));
         },
 
         getResizedCanvas: async function () {
@@ -931,7 +958,7 @@ define([
                         data: blob
                     });
                     setTimeout(() => {
-                        $(this.target).one('ready', () => {
+                        $(this.target).off('ready.mlsPicture').one('ready.mlsPicture', () => {
                             $(this.target).css('opacity', '');
                             this.shownBlob = blob;
                             this.syncPicture();
