@@ -69,6 +69,7 @@ define([
             undoTitle: $t('Undo') + (isMac ? ' (⌘Z)' : ' (Ctrl+Z)'),
             redoTitle: $t('Redo') + (isMac ? ' (⇧⌘Z)' : ' (Ctrl+Y)'),
             maxSize: 16384,
+            canEncodeWebp: drawCanvas(1, 1, () => {}).toDataURL('image/webp').startsWith('data:image/webp'),
             history: [],
             historyIndex: 0,
             section: 'crop',

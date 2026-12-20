@@ -9,6 +9,9 @@
         <span data-bind="text: dimensions().join(' × ')"></span>
     </button>
     <span class="mls-ie-file-size" data-bind="text: outputSizeLabel, attr: { title: $t('Estimated file size') }"></span>
+    <!-- ko if: !canEncodeWebp && ['webp', 'svg'].includes(fileExt()) -->
+    <span class="mls-ie-file-error" role="alert" data-bind="i18n: 'This browser can’t save WebP images. Use Chrome, Edge or Firefox.'"></span>
+    <!-- /ko -->
 </div>
 <!-- /ko -->
 <div class="page-actions">
