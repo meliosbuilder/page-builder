@@ -396,7 +396,8 @@ define([
             window.focus();
 
             (async () => {
-                const res = await fetch(this.image().image_url, { cache: 'no-cache' });
+                const url = this.image().image_url.replace('/.renditions/', '/');
+                const res = await fetch(url, { cache: 'no-cache' });
                 const blob = await res.blob();
                 const type = res.headers.get('content-type');
 
