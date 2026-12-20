@@ -212,6 +212,10 @@ define([
             });
             this.resizeMode.subscribe(this.seedResize, this);
             this.resizePending = ko.pureComputed(() => this.section() === 'resize' && this.canResize());
+            this.hasChanges = ko.pureComputed(() => {
+                return !!this.history().length &&
+                    (this.canUndo() || this.cropChanged() || this.isOptimized() || this.resizePending());
+            });
             this.dimensions = ko.pureComputed(() => this.resizePending()
                 ? [this.resizeWidth(), this.resizeHeight()]
                 : [this.imageWidth(), this.imageHeight()]);

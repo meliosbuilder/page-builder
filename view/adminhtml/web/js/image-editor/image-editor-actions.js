@@ -59,7 +59,7 @@ define([
         },
 
         meliosCancel: function () {
-            if (!this.meliosEditor().canUndo()) {
+            if (!this.meliosEditor().hasChanges()) {
                 return this.closeModal();
             }
 
