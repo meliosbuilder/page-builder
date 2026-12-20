@@ -209,11 +209,12 @@ define([
                     (width !== this.naturalWidth() || height !== this.naturalHeight());
             });
             this.resizeMode.subscribe(this.seedResize, this);
-            this.dimensions = ko.pureComputed(() => this.section() === 'resize' && this.canResize()
+            this.resizePending = ko.pureComputed(() => this.section() === 'resize' && this.canResize());
+            this.dimensions = ko.pureComputed(() => this.resizePending()
                 ? [this.resizeWidth(), this.resizeHeight()]
                 : [this.imageWidth(), this.imageHeight()]);
             this.canvasPreview = ko.pureComputed(() => {
-                return this.section() === 'resize' && this.resizeMode() === 'canvas' && this.canResize()
+                return this.resizePending() && this.resizeMode() === 'canvas'
                     ? { width: this.resizeWidth(), height: this.resizeHeight() }
                     : null;
             }).extend({ deferred: true });
@@ -836,7 +837,7 @@ define([
         getOutputBlob: async function (type) {
             var blob = this.preview() || this.history()[this.historyIndex()];
 
-            if (blob.meliosOptimized && blob.type === type && !this.cropChanged()) {
+            if (blob.meliosOptimized && blob.type === type && !this.cropChanged() && !this.resizePending()) {
                 return blob;
             }
 
@@ -844,6 +845,10 @@ define([
         },
 
         getOutputCanvas: async function () {
+            if (this.resizePending()) {
+                return this.getResizedCanvas();
+            }
+
             var source = (await this.getCropper()).getCroppedCanvas(),
                 width = this.imageWidth(),
                 height = this.imageHeight();
