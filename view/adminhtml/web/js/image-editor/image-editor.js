@@ -56,6 +56,16 @@ define([
         return new Promise(resolve => canvas.toBlob(resolve, type, quality));
     }
 
+    async function withBitmap(blob, callback) {
+        var image = await createImageBitmap(blob);
+
+        try {
+            return await callback(image);
+        } finally {
+            image.close();
+        }
+    }
+
     function formatBytes(bytes) {
         return bytes < 1048576 ? Math.max(1, Math.round(bytes / 1024)) + ' KB' : (bytes / 1048576).toFixed(1) + ' MB';
     }
@@ -259,6 +269,11 @@ define([
                     height !== image.naturalHeight);
             });
 
+            $(document).on('modalclosed', this.modalSelector, () => {
+                if (!this.isActive()) {
+                    this.release();
+                }
+            });
             window.addEventListener('paste', e => this.onPaste(e), true);
             $(document).on('keydown', (e) => {
                 var step = historyStep(e),
@@ -425,6 +440,22 @@ define([
             this.history([]);
             this.historyIndex(0);
             this.preview(null);
+            this.shownBlob = null;
+            URL.revokeObjectURL(this.pictureUrl);
+
+            if (this.uppy) {
+                this.closePicture();
+            }
+        },
+
+        closePicture: function () {
+            var image = $(this.target).find('.uppy-ImageCropper-image')[0];
+
+            this.uppy.getPlugin('Dashboard').closeFileEditor();
+            this.uppy.clear();
+            setTimeout(() => {
+                [image?.src, ...this.staleUrls.splice(0)].forEach(url => URL.revokeObjectURL(url));
+            });
         },
 
         copyImageDimensions: function () {
@@ -561,11 +592,9 @@ define([
             }
 
             try {
-                await this.edit(async () => {
-                    var image = await createImageBitmap(files[0]);
-
+                await this.edit(() => withBitmap(files[0], image => {
                     return toBlob(drawCanvas(image.width, image.height, ctx => ctx.drawImage(image, 0, 0)));
-                }, true);
+                }), true);
             } catch (e) {
                 message = $t('Couldn’t read the image: %1').replace('%1', files[0].name);
                 type = 'error';
@@ -596,15 +625,11 @@ define([
         },
 
         transform: function (draw, swapSides) {
-            return this.edit(async () => {
-                var image = await createImageBitmap(this.history()[this.historyIndex()]);
-
-                return toBlob(drawCanvas(
-                    swapSides ? image.height : image.width,
-                    swapSides ? image.width : image.height,
-                    ctx => draw(ctx, image)
-                ));
-            });
+            return this.edit(() => withBitmap(this.history()[this.historyIndex()], image => toBlob(drawCanvas(
+                swapSides ? image.height : image.width,
+                swapSides ? image.width : image.height,
+                ctx => draw(ctx, image)
+            ))));
         },
 
         updateView: async function () {
@@ -867,7 +892,9 @@ define([
                     await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)));
                 }
 
-                blob = await this.encode(await createImageBitmap(current), this.getOutputType(this.saveExt()));
+                blob = await withBitmap(current, image => {
+                    return this.encode(image, this.getOutputType(this.saveExt()));
+                });
             } finally {
                 if (slow) {
                     $('body').trigger('processStop');
@@ -927,7 +954,7 @@ define([
             }
 
             return blob?.type === type ? blob :
-                this.encode(await createImageBitmap(this.history()[this.historyIndex()]), type);
+                withBitmap(this.history()[this.historyIndex()], image => this.encode(image, type));
         },
 
         getOutputCanvas: async function () {
@@ -950,8 +977,7 @@ define([
             return new Promise(resolve => {
                 $(this.target).css('opacity', 0);
                 this.getUppy().then(async uppy => {
-                    uppy.getPlugin('Dashboard').closeFileEditor();
-                    uppy.clear();
+                    this.closePicture();
                     uppy.addFile({
                         name: this.image().image_url.split('/').at(-1),
                         type: blob.type,
@@ -1006,6 +1032,13 @@ define([
                         checkOrientation: false,
                     },
                 });
+                this.staleUrls = [];
+                new MutationObserver(records => this.staleUrls.push(...records.map(record => record.oldValue)))
+                    .observe($(this.target)[0], {
+                        subtree: true,
+                        attributeFilter: ['src'],
+                        attributeOldValue: true,
+                    });
                 this.uppyDeferred.resolve(this.uppy);
             }
 
