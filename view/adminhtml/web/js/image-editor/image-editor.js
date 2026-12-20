@@ -1074,6 +1074,14 @@ define([
                         attributeFilter: ['src'],
                         attributeOldValue: true,
                     });
+                $(this.target)[0].addEventListener('cropend', () => {
+                    var cropper = this.uppy.getPlugin('ImageEditor').cropper,
+                        box = this.zoom() < 1 && cropper.getCropBoxData();
+
+                    if (box) {
+                        queueMicrotask(() => cropper.setCropBoxData(box));
+                    }
+                }, true);
                 this.uppyDeferred.resolve(this.uppy);
             }
 
