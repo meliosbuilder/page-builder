@@ -188,7 +188,15 @@ define([
                 $('body').trigger('processStop');
             };
 
-            $(document).one('melios:uppy:upload-error.meliosImageEditorSave', onError);
+            $(document).one('melios:uppy:upload-error.meliosImageEditorSave', (e, f, error) => {
+                onError();
+
+                if (this.gallery && error?.isRestriction) {
+                    require(['Melios_PageBuilder/js/utils/toast'], toast => {
+                        toast.error(editor.messages?.().get().at(-1)?.message || $t('Unable to save the image.'));
+                    });
+                }
+            });
             $(document).one('melios:uppy:upload-success.meliosImageEditorSave', (e, f, response) => {
                 var fileName = response?.body?.file || response?.body?.name;
 
@@ -213,14 +221,6 @@ define([
                     $('body').trigger('processStop');
                 });
             });
-
-            dt.items.add(file);
-            input.files = dt.files;
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-
-            if (parent && !parent.contains(input)) {
-                editor.inputField = parent.children[index];
-            }
 
             if (this.gallery) {
                 var selected = this.gallery.getSelected(),
@@ -259,6 +259,14 @@ define([
                         $('body').trigger('processStop');
                     });
                 }, 'meliosSaveImage');
+            }
+
+            dt.items.add(file);
+            input.files = dt.files;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+
+            if (parent && !parent.contains(input)) {
+                editor.inputField = parent.children[index];
             }
         },
 
