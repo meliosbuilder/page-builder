@@ -79,6 +79,7 @@ define([
             undoTitle: $t('Undo') + (isMac ? ' (⌘Z)' : ' (Ctrl+Z)'),
             redoTitle: $t('Redo') + (isMac ? ' (⇧⌘Z)' : ' (Ctrl+Y)'),
             maxSize: 16384,
+            historyLimit: 20,
             canEncodeWebp: drawCanvas(1, 1, () => {}).toDataURL('image/webp').startsWith('data:image/webp'),
             history: [],
             historyIndex: 0,
@@ -534,9 +535,15 @@ define([
                 return;
             }
 
-            this.history.splice(this.historyIndex() + 1, Infinity, blob);
+            var history = this.history().slice(0, this.historyIndex() + 1).concat(blob);
 
-            return this.show(this.historyIndex() + 1).then(() => true);
+            if (history.length > this.historyLimit + 1) {
+                history.splice(1, 1);
+            }
+
+            this.history(history);
+
+            return this.show(history.length - 1).then(() => true);
         },
 
         reset: function () {
