@@ -119,6 +119,7 @@ define([
                 ]);
 
             this.canUndo = ko.pureComputed(() => this.historyIndex() > 0);
+            this.canReset = ko.pureComputed(() => this.canUndo() || !!+this.straighten() || this.zoom() !== 1);
             this.canRedo = ko.pureComputed(() => this.historyIndex() < this.history().length - 1);
             this.outputSizeLabel = ko.pureComputed(() => this.outputSize() ? formatBytes(this.outputSize()) : '…');
             this.sizeChangeLabel = ko.pureComputed(() => {
@@ -440,7 +441,20 @@ define([
         },
 
         reset: function () {
-            return this.canUndo() && this.show(0);
+            if (this.busy) {
+                return;
+            }
+
+            this.straighten(0);
+            this.zoom(1);
+
+            if (this.canUndo()) {
+                return this.show(0);
+            }
+
+            this.seedResize();
+
+            return this.syncCropBox();
         },
 
         undo: function () {
