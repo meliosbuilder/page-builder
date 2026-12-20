@@ -513,6 +513,7 @@ define([
             }
 
             if (resetView && blob) {
+                this.ratio('free');
                 this.straighten(0);
                 this.zoom(1);
             }
@@ -543,6 +544,7 @@ define([
                 return;
             }
 
+            this.ratio('free');
             this.straighten(0);
             this.zoom(1);
 
