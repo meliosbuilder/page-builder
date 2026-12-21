@@ -1052,7 +1052,7 @@ define([
                     inline: true,
                     target: this.target,
                     width: '100%',
-                    height: 'calc(100vh - 97px)',
+                    height: 'calc(100vh - 87px)',
                     disableStatusBar: true,
                     disableThumbnailGenerator: true,
                 });
