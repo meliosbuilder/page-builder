@@ -674,6 +674,24 @@ body.melios-instant-preview {
             width: 3.0rem;
             height: 3.0rem;
         }
+        .admin__actions-switch-label {
+            &::before {
+                width: 18px;
+                height: 18px;
+            }
+            &::after {
+                width: 32px;
+                height: 18px;
+            }
+        }
+        .admin__actions-switch-checkbox:not(:checked)+.admin__actions-switch-label:before {
+            top: 0;
+            left: 0;
+            background: #fff;
+        }
+        .admin__actions-switch-checkbox:checked+.admin__actions-switch-label:before {
+            left: 14px;
+        }
     }
 }
 
