@@ -14,7 +14,9 @@ define([
             return promise;
         }
 
-        promise = new Promise(resolve => {
+        $('body').trigger('processStart');
+
+        promise = new Promise((resolve, reject) => {
             require([
                 'Magento_Ui/js/core/app',
                 'Magento_Ui/js/modal/modal'
@@ -31,8 +33,16 @@ define([
                 app({ components: config.components });
 
                 registry.get(['meliosImageEditor', 'meliosImageEditorActions'], resolve);
-            });
+            }, reject);
         });
+
+        promise.then(
+            () => $('body').trigger('processStop'),
+            () => {
+                $('body').trigger('processStop');
+                promise = null;
+            }
+        );
 
         return promise;
     };
