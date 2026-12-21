@@ -1,0 +1,54 @@
+<!-- ko with: editor -->
+<div class="mls-ie-file" data-bind="if: image()">
+    <span class="mls-ie-file-name" data-bind="text: getFileName()"></span>
+    <button type="button" class="mls-ie-value" data-bind="
+        visible: imageWidth,
+        click: copyImageDimensions,
+        attr: { title: $t('Copy size') }
+    ">
+        <span data-bind="text: dimensions().join(' × ')"></span>
+    </button>
+    <span class="mls-ie-file-size" data-bind="text: outputSizeLabel, attr: { title: $t('Estimated file size') }"></span>
+    <!-- ko if: !canEncodeWebp && saveExt() === 'webp' -->
+    <span class="mls-ie-file-error" role="alert" data-bind="i18n: 'This browser can’t save WebP images. Use Chrome, Edge or Firefox.'"></span>
+    <!-- /ko -->
+</div>
+<!-- /ko -->
+<div class="page-actions">
+    <div class="page-actions-inner">
+        <div class="mls-ie-history" data-bind="with: editor">
+            <button type="button" class="mls-btn-icon mls-ie-reset" data-bind="
+                click: reset,
+                visible: canReset,
+                attr: { title: $t('Back to the original image') }
+            ">
+                <span data-bind="i18n: 'Reset'"></span>
+            </button>
+            <button type="button" class="mls-btn-icon" data-bind="
+                click: undo,
+                enable: canUndo,
+                attr: { title: undoTitle, 'aria-label': undoTitle }
+            ">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+            </button>
+            <button type="button" class="mls-btn-icon" data-bind="
+                click: redo,
+                enable: canRedo,
+                attr: { title: redoTitle, 'aria-label': redoTitle }
+            ">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg>
+            </button>
+        </div>
+        <div class="page-action-buttons">
+            <!-- ko foreach: { data: actionsList, as: 'action' } -->
+            <button type="button" data-bind="
+                click: $parent[action.handler].bind($parent),
+                enable: $parent.isActionEnabled(action),
+                attr: { class: action.classes, id: 'image-details-action-' + action.name, title: $parent.actionTitle(action) }
+            ">
+                <span data-bind="text: $parent.actionTitle(action)"></span>
+            </button>
+            <!-- /ko -->
+        </div>
+    </div>
+</div>

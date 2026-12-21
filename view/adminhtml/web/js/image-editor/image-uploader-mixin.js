@@ -26,9 +26,11 @@ define([
                 var fileupload = $(event.target).data('blueimpFileupload');
 
                 if (fileupload && uploadData) {
-                    $(event.target).on('fileuploadsend', function (eventBound, postData) {
-                        postData.data.append('melios_allow_overwrite', +!uploadData.isNewImage);
-                    }.bind(data));
+                    const { isNewImage } = uploadData;
+
+                    $(event.target).one('fileuploadsend', function (eventBound, postData) {
+                        postData.data.append('melios_allow_overwrite', +!isNewImage);
+                    });
                 }
 
                 this._super(event, data);

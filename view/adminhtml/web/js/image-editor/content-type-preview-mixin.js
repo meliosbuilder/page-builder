@@ -16,7 +16,7 @@ define([
             return cmp.meliosEditorOption.isDisabled(true);
         }
 
-        if (value?.[0]?.type === 'image/svg+xml') {
+        if (value?.[0]?.type?.startsWith('image/svg')) {
             return cmp.meliosEditorOption.isDisabled(true);
         }
 
@@ -49,7 +49,7 @@ define([
                                     .setGalleryModel(false)
                                     .showImageEditorByData({
                                         image_url: url,
-                                        path: path,
+                                        path: decodeURIComponent(path),
                                     });
                             });
                         },

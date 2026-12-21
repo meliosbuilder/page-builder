@@ -6,6 +6,12 @@ var config = {
             '@floating-ui/dom': 'Melios_PageBuilder/js/lib/floating-ui/dom',
         },
     },
+    shim: {
+        'Melios_PageBuilder/js/lib/upng': {
+            deps: ['Melios_PageBuilder/js/lib/pako_deflate.min'],
+            exports: 'UPNG',
+        },
+    },
     config: {
         mixins: {
             'Magento_MediaGalleryUi/js/grid/columns/image/actions': {
