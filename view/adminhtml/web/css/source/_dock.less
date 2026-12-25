@@ -33,8 +33,8 @@
 
         // The form belongs to the panel: closing the panel hides it too. It stays open, its element selected,
         // and shows again with the panel (opening a form opens the panel, modal-mixin.js).
-        &:has(.pagebuilder-stage-wrapper.stage-full-screen:not(.mls-panel-open)) {
-            &:has(> .modals-wrapper @{mls-form-modal}._show) .pagebuilder-stage-wrapper.stage-full-screen {
+        &.mls-panel-hidden {
+            &.mls-form-shown .pagebuilder-stage-wrapper.stage-full-screen {
                 right: 0;
                 transition: none;
             }
@@ -58,15 +58,15 @@
             transition: none;
         }
 
-        &:has(.pagebuilder-stage-wrapper.stage-full-screen.mls-panel-open) {
+        &.mls-panel-shown {
             // The stage doesn't make room for the form
-            &:has(> .modals-wrapper @{mls-form-modal}._show) .pagebuilder-stage-wrapper.stage-full-screen {
+            &.mls-form-shown .pagebuilder-stage-wrapper.stage-full-screen {
                 right: 0;
                 transition: none;
             }
 
             // The tree ends where the form starts, so the selected row is scrolled into the visible part
-            &:has(> .modals-wrapper @{mls-form-modal}._show) .mls-panel {
+            &.mls-form-shown .mls-panel {
                 box-sizing: border-box;
                 padding-bottom: ~"calc(100vh - @{mls-dock-top} + @{mls-dock-gap})";
             }

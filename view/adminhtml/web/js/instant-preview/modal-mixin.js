@@ -4,9 +4,10 @@ define([
     'underscore',
     'Melios_PageBuilder/js/instant-preview/top-modal-utils',
     'Melios_PageBuilder/js/utils/storage',
+    'Melios_PageBuilder/js/utils/page-state',
     'mage/translate',
     'jquery-ui-modules/resizable'
-], function ($, ko, _, utils, storage, $t) {
+], function ($, ko, _, utils, storage, pageState, $t) {
     'use strict';
 
     // Close modal when pressing "Save" inside this modal
@@ -116,6 +117,9 @@ define([
 
                 var slideout = $(this.get('toolbarSection'))
                     .closest('.pagebuilder_modal_form_pagebuilder_modal_form_modal');
+
+                slideout.each((i, el) => new MutationObserver(pageState.sync).observe(el, { attributeFilter: ['class'] }));
+                pageState.sync();
 
                 // The width it has, docked or not. Read again on each opening: at this point the form isn't
                 // laid out where it will show yet, so its width may not be the docked one.

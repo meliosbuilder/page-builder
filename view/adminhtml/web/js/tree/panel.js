@@ -5,9 +5,10 @@ define([
     'Melios_PageBuilder/js/utils/storage',
     'Melios_PageBuilder/js/utils/toast',
     'Melios_PageBuilder/js/utils/add',
+    'Melios_PageBuilder/js/utils/page-state',
     'Melios_PageBuilder/js/tree/tree',
     'Melios_PageBuilder/js/tree/drag'
-], function ($, ko, $t, storage, toast, add, Tree, Drag) {
+], function ($, ko, $t, storage, toast, add, pageState, Tree, Drag) {
     'use strict';
 
     const TABS = ['elements', 'layers'];
@@ -76,6 +77,7 @@ define([
     Panel.prototype.setTab = function (tab, remember) {
         this.tab = tab;
         this.el.closest('.pagebuilder-stage-wrapper').toggleClass('mls-panel-open', !!tab);
+        pageState.sync(); // right away: the form opening next can't be focused while the hidden panel hides it
         this.el.toggleClass('mls-show-layers', tab === 'layers');
         this.rail.children().each((i, button) => {
             var active = button.dataset.tab === tab;
