@@ -6,7 +6,7 @@
             <argument name="data" xsi:type="array">
                 <item name="config" xsi:type="array">
                     <item name="wysiwygConfigData" xsi:type="array">
-                        <item name="height" xsi:type="string">500px</item>
+                        <item name="height" xsi:type="string">300px</item>
                     </item>
                 </item>
             </argument>

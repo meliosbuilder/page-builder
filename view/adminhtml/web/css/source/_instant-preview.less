@@ -2,6 +2,40 @@
 @mls-first-field: ~':is(:first-child, [style*="display: none"]:first-child + *)';
 // Untitled fieldset that shows
 @mls-untitled-shown: ~'.fieldset-wrapper:not([style*="display: none"]):not(:has(> .fieldset-wrapper-title))';
+@mls-toolbar-more: ~'.pagebuilder_modal_form_pagebuilder_modal_form_modal .tox:not(.tox-fullscreen) [data-mce-name="overflow-button"][aria-expanded="true"]';
+@mls-toolbar-row: 34px;
+
+.mls-compact-toolbar() {
+    &.tox-toolbar__overflow,
+    .tox-toolbar__primary {
+        background-image: repeating-linear-gradient(#e3e3e3 0 1px, transparent 1px @mls-toolbar-row);
+    }
+    .tox-tbtn,
+    .tox-number-input,
+    .tox-split-button {
+        margin: 4px 1px 4px 0;
+    }
+    .tox-tbtn,
+    .tox-number-input button {
+        height: 26px;
+    }
+    .tox-tbtn,
+    .tox-number-input input {
+        font-size: 12px;
+    }
+    .tox-tbtn:not(.tox-tbtn--select, .tox-split-button__chevron) {
+        width: 26px;
+    }
+    .tox-split-button .tox-tbtn {
+        margin: 0;
+    }
+    .tox-number-input input {
+        width: 44px;
+    }
+    .tox-tbtn > .tox-icon {
+        zoom: .75;
+    }
+}
 
 :root {
     --mls-slideout-width: 350px;
@@ -67,31 +101,61 @@ body.melios-instant-preview {
     }
     .pagebuilder_modal_form_pagebuilder_modal_form_modal {
         &:not([data-mls-size="lg"]) {
-            .tox .tox-toolbar {
-                flex-wrap: wrap;
-            }
             .tox-menubar,
-            [data-mce-name="fontfamily"] {
+            .tox:not(.tox-fullscreen) [data-mce-name="fontfamily"] {
                 display: none;
             }
-            .tox .tox-toolbar__group {
-                padding: 0 3px;
+            .tox:not(.tox-fullscreen) .tox-toolbar__group {
+                padding: 0 2px;
             }
-            .tox .tox-menubar+.tox-toolbar {
-                padding-bottom: 0;
+            .tox:not(.tox-fullscreen) .tox-tbtn--bespoke .tox-tbtn__select-label {
+                width: 5em;
             }
-        }
-        .tox.tox-fullscreen .tox-toolbar {
-            width: auto;
         }
         .tox .tox-toolbar__group {
             padding: 0 7px;
+        }
+        .tox .tox-tbtn--bespoke {
+            width: auto !important;
         }
         .tox-statusbar__help-text {
             display: none;
         }
         .tox-statusbar__right-container {
             margin-inline-start: auto;
+        }
+        .tox:not(.tox-fullscreen) {
+            .mls-compact-toolbar();
+
+            .tox-editor-header {
+                padding: 1px 0;
+            }
+            .tox-toolbar__primary {
+                background-position: center top @mls-toolbar-row;
+            }
+        }
+    }
+    &:has(@{mls-toolbar-more}) .tox-toolbar__overflow.tox-toolbar__overflow {
+        .mls-compact-toolbar();
+
+        background-position: center top (@mls-toolbar-row + 4px);
+        background-size: ~"calc(100% - 16px)" ~"calc(100% - @{mls-toolbar-row} - 12px)";
+
+        .tox-toolbar__group {
+            padding: 0 6px;
+        }
+    }
+    @supports (position-area: left) {
+        .pagebuilder_modal_form_pagebuilder_modal_form_modal .tox:not(.tox-fullscreen):has([data-mce-name="overflow-button"][aria-expanded="true"]) {
+            anchor-name: --mls-editor;
+        }
+        &:has(@{mls-toolbar-more}) .tox .tox-toolbar__overflow {
+            position: fixed !important;
+            inset: auto !important;
+            margin: 0 8px;
+            position-anchor: --mls-editor;
+            position-area: left span-bottom;
+            position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, bottom;
         }
     }
 
