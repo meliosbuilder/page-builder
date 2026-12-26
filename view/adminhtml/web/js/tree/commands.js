@@ -148,12 +148,32 @@ define([
         return true;
     };
 
-    Commands.prototype.menu = function (contentType) {
+    Commands.prototype.ownActions = function (contentType, point) {
+        var { preview, id } = contentType,
+            live = this.pageBuilder.live;
+
+        if (!preview.mlsActions) {
+            return preview.mlsMenuActions?.(this.pageBuilder) || [];
+        }
+
+        return preview.mlsActions(this.pageBuilder)
+            .filter(({ places = ['menu'], action }) => places.includes('menu') && (action || live?.enabled))
+            .sort((a, b) => (a.sort || 0) - (b.sort || 0))
+            .map(item => ({
+                id: item.id,
+                label: item.label,
+                disabled: item.disabled,
+                action: () => item.action ? item.action() : live.run(id, item.id, point),
+            }));
+    };
+
+    // point: place of the right click on the element in Live view
+    Commands.prototype.menu = function (contentType, point) {
         var addBefore = this.addAction(contentType, 'before'),
             addAfter = this.addAction(contentType),
             addInside = contentType.getChildren && this.addAction(contentType, 'inside'),
             hidden = types.hidden(contentType, this.pageBuilder.viewport()),
-            own = contentType.preview.mlsMenuActions?.(this.pageBuilder) || [];
+            own = this.ownActions(contentType, point);
 
         return [
             ...own.length ? [...own, '-'] : [],
