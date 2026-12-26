@@ -10,14 +10,30 @@ define([
         'webp',
     ];
 
+    function isFileNamed(file, name) {
+        try {
+            return decodeURIComponent(new URL(file.url, window.location.href).pathname).endsWith('/' + name);
+        } catch (e) {
+            return false;
+        }
+    }
+
     return function (target) {
         return target.extend({
             defaults: {
-                mlsMenuOpened: false
+                mlsMenuOpened: false,
+                mlsFileInfo: null,
+                mlsPreviewVersion: 0
             },
 
             initialize: function () {
                 this._super();
+
+                $(document).on(`melios:image-editor:overwrite-after.${this.uid}`, (e, data) => {
+                    if (isFileNamed(this.value()?.[0], data.fileName)) {
+                        this.mlsPreviewVersion(Date.now());
+                    }
+                });
 
                 if (!this.allowedExtensions?.includes) {
                     return;
@@ -30,11 +46,61 @@ define([
                 });
             },
 
+            destroy: function () {
+                $(document).off(`.${this.uid}`);
+
+                return this._super.apply(this, arguments);
+            },
+
             initObservable: function () {
                 this._super();
-                this.observe('mlsMenuOpened');
+                this.observe('mlsMenuOpened mlsFileInfo mlsPreviewVersion');
 
                 return this;
+            },
+
+            getFilePreview: function (file) {
+                var url = this._super(file),
+                    version = this.mlsPreviewVersion();
+
+                return url && version ? url + (url.includes('?') ? '&' : '?') + 'mls=' + version : url;
+            },
+
+            onPreviewLoad: function (file, event) {
+                var img = event.currentTarget;
+
+                this._super(file, event);
+
+                if (img.complete && img.closest('.mls-image-picker')) {
+                    this.mlsUpdateFileInfo(file, img);
+                }
+            },
+
+            mlsUpdateFileInfo: async function (file, img) {
+                var src = img.src,
+                    width = img.naturalWidth,
+                    height = img.naturalHeight,
+                    response = await fetch(src).catch(() => null),
+                    blob = response?.ok ? await response.blob().catch(() => null) : null;
+
+                if (img.src !== src || this.value()[0] !== file) {
+                    return;
+                }
+
+                file.size = blob?.size || file.size;
+                this.mlsFileInfo({ file, width, height, size: file.size });
+            },
+
+            mlsGetFileMeta: function (file) {
+                var info = this.mlsFileInfo(),
+                    { width, height, size } = info?.file === file ?
+                        info :
+                        { width: file.previewWidth, height: file.previewHeight, size: file.size };
+
+                return [
+                    width && `${width}×${height}`,
+                    size && this.formatSize(size)
+                ].filter(Boolean);
             },
 
             /**
@@ -64,11 +130,7 @@ define([
                     lines = [];
 
                 if (file) {
-                    lines.push([
-                        file.name,
-                        file.previewWidth && file.previewWidth + '×' + file.previewHeight,
-                        file.size && this.formatSize(file.size)
-                    ].filter(Boolean).join(', '));
+                    lines.push([file.name, ...this.mlsGetFileMeta(file)].filter(Boolean).join(', '));
                 }
                 if (this.maxFileSize) {
                     lines.push($t('Maximum file size') + ': ' + this.formatSize(this.maxFileSize));
