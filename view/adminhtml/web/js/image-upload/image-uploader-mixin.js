@@ -1,7 +1,8 @@
 define([
     'jquery',
+    'knockout',
     'mage/translate'
-], function ($, $t) {
+], function ($, ko, $t) {
     'use strict';
 
     var extensions = [
@@ -17,6 +18,52 @@ define([
             return false;
         }
     }
+
+    function isImage(type) {
+        return type.startsWith('image/');
+    }
+
+    /**
+     * Browsers copy images as png, that is much bigger than the original jpg or webp and may exceed the upload limit.
+     * Html of the copied image has its url: get the original file if it's from the media folder of this store.
+     */
+    async function getOriginalFile(html) {
+        try {
+            var src = new DOMParser().parseFromString(html, 'text/html').images[0]?.src,
+                response, blob;
+
+            // Image picker is used in Page Builder forms only, config is loaded there
+            if (!src?.startsWith(require('Magento_PageBuilder/js/config').getConfig('media_url'))) {
+                return;
+            }
+
+            response = await fetch(src);
+            blob = await response.blob();
+
+            if (response.ok && isImage(blob.type)) {
+                return new File([blob], decodeURIComponent(new URL(src).pathname).split('/').pop(), {
+                    type: blob.type
+                });
+            }
+        } catch (e) {
+            // use png from the clipboard
+        }
+    }
+
+    // Ctrl+V in the focused picker. Window: before the document listeners, that paste into the stage.
+    window.addEventListener('paste', e => {
+        var picker = document.activeElement?.closest('.mls-image-picker'),
+            file = [...e.clipboardData?.files || []].find(({ type }) => isImage(type));
+
+        if (!picker || $('.melios-image-editor._show').length) {
+            return;
+        }
+
+        if (ko.dataFor(picker)?.mlsPasteImage(picker, file, e.clipboardData.getData('text/html'))) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }
+    }, true);
 
     return function (target) {
         return target.extend({
@@ -152,6 +199,12 @@ define([
                 return true;
             },
 
+            // Clicked item gets hidden: keep the focus in the picker, so Ctrl+V pastes into it
+            mlsOnMenuClick: function (component, event) {
+                $(event.currentTarget).siblings('.mls-image-picker-trigger').trigger('focus');
+                this.mlsCloseMenu();
+            },
+
             mlsOnFocusout: function (component, event) {
                 if (!event.currentTarget.contains(event.relatedTarget)) {
                     this.mlsCloseMenu();
@@ -176,6 +229,30 @@ define([
 
             mlsSelectFromGallery: function () {
                 $('#' + this.mediaGalleryUid).trigger('click');
+            },
+
+            /**
+             * @returns {Boolean} false if there is nothing to paste
+             */
+            mlsPasteImage: function (picker, file, html) {
+                // Uppy input or legacy file input
+                var input = $(picker).find('.file-uploader-area input[type="file"]').last()[0];
+
+                if (this.disabled() || !input || !file) {
+                    return false;
+                }
+
+                this.mlsCloseMenu();
+
+                getOriginalFile(html).then(original => {
+                    var data = new DataTransfer();
+
+                    data.items.add(original || file);
+                    input.files = data.files;
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+
+                return true;
             },
 
             mlsCanEdit: function () {
