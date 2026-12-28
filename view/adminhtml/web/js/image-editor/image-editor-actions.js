@@ -137,8 +137,10 @@ define([
                 imageName += '.' + ext;
             }
 
-            // Converted to another format: a new file, the original stays
-            isNewImage = isNewImage || imageName !== editor.getFileName();
+            // Converted to another format, or opened from a rendition: a new file, the original stays
+            isNewImage = isNewImage ||
+                imageName !== editor.getFileName() ||
+                editor.image().image_url.includes('/.renditions/');
 
             this.clearUploadErrors();
             $('body').trigger('processStart');
