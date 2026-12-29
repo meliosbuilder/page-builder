@@ -151,11 +151,31 @@
             border-radius: ~"calc(max(0px, var(--mls-input-border-radius) - 2px))";
         }
     }
+    @supports (position-area: bottom) {
+        .mls-image-picker-trigger[aria-expanded="true"] {
+            anchor-name: --mls-image-picker;
+        }
+        .mls-image-picker-wrapper > .mls-image-picker-menu.shown {
+            position: fixed;
+            inset: auto;
+            bottom: ~"anchor(--mls-form-content bottom, 0px)";
+            align-self: start;
+            position-anchor: --mls-image-picker;
+            position-area: bottom span-right;
+            position-try-fallbacks: flip-block;
+            .theme-m137 & {
+                margin: 4px 0;
+            }
+        }
+    }
     .mls-icon-upload::before {
         .mls-image-picker-icon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>');
     }
     .mls-icon-gallery::before {
         .mls-image-picker-icon(@mls-image-picker-svg-image);
+    }
+    .mls-icon-duplicate::before {
+        .mls-image-picker-icon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 1"/></svg>');
     }
     .mls-image-picker-menu > .mls-icon-remove {
         color: #e22626;

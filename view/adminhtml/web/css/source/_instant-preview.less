@@ -188,6 +188,9 @@ body.melios-instant-preview {
             overflow-y: auto;
             overscroll-behavior: contain;
             .mls-scrollbar(#1a1a1a);
+            &:has(.mls-image-picker-menu.shown) {
+                anchor-name: --mls-form-content;
+            }
         }
         .modal-header {
             position: sticky;

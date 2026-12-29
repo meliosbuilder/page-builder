@@ -140,6 +140,7 @@ define([
             // Converted to another format, or opened from a rendition: a new file, the original stays
             isNewImage = isNewImage ||
                 imageName !== editor.getFileName() ||
+                editor.image().save_as_new ||
                 editor.image().image_url.includes('/.renditions/');
 
             this.clearUploadErrors();

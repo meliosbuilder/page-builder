@@ -1,8 +1,9 @@
 define([
     'jquery',
     'knockout',
+    'uiRegistry',
     'mage/translate'
-], function ($, ko, $t) {
+], function ($, ko, uiRegistry, $t) {
     'use strict';
 
     var extensions = [
@@ -17,6 +18,10 @@ define([
         } catch (e) {
             return false;
         }
+    }
+
+    function isEditable(url) {
+        return !!url && !/\.svg(\?|$)/i.test(url);
     }
 
     function isImage(type) {
@@ -138,6 +143,10 @@ define([
                 this.mlsFileInfo({ file, width, height, size: file.size });
             },
 
+            mlsGetFileName: function (file) {
+                return file.file?.split('/').pop() || file.name;
+            },
+
             mlsGetFileMeta: function (file) {
                 var info = this.mlsFileInfo(),
                     { width, height, size } = info?.file === file ?
@@ -177,7 +186,7 @@ define([
                     lines = [];
 
                 if (file) {
-                    lines.push([file.name, ...this.mlsGetFileMeta(file)].filter(Boolean).join(', '));
+                    lines.push([this.mlsGetFileName(file), ...this.mlsGetFileMeta(file)].filter(Boolean).join(', '));
                 }
                 if (this.maxFileSize) {
                     lines.push($t('Maximum file size') + ': ' + this.formatSize(this.maxFileSize));
@@ -256,18 +265,41 @@ define([
             },
 
             mlsCanEdit: function () {
-                var url = this.value()[0]?.url;
-
-                return !!url && !/\.svg(\?|$)/i.test(url);
+                return isEditable(this.value()[0]?.url);
             },
 
             mlsEditImage: function (component, event) {
-                var root = $(event.currentTarget).closest('.mls-image-picker'),
-                    url = this.value()[0].url,
+                this.mlsOpenEditor(event.currentTarget, this.value()[0].url);
+            },
+
+            mlsGetDesktopUrl: function () {
+                if (this.index !== 'mobile_image') {
+                    return;
+                }
+
+                return ['image', 'background_image']
+                    .map(index => uiRegistry.get(`${this.parentName}.${index}`)?.value?.()?.[0]?.url)
+                    .find(Boolean);
+            },
+
+            mlsCanEditDesktopCopy: function () {
+                return this.mlsMenuOpened() && !this.hasData() && isEditable(this.mlsGetDesktopUrl());
+            },
+
+            mlsEditDesktopCopy: function (component, event) {
+                this.mlsOpenEditor(event.currentTarget, this.mlsGetDesktopUrl(), true);
+            },
+
+            mlsOpenEditor: function (element, url, saveAsNew = false) {
+                var root = $(element).closest('.mls-image-picker'),
                     pathname = new URL(url, window.location.href).pathname,
                     path = pathname.includes('/.renditions/')
                         ? pathname.split('/.renditions/').at(-1)
                         : pathname.split('/media/').at(-1);
+
+                if (saveAsNew) {
+                    path = path.replace(/(\.[^./]+)?$/, '_mobile$1');
+                }
 
                 this.mlsCloseMenu();
 
@@ -280,6 +312,7 @@ define([
                             .showImageEditorByData({
                                 image_url: url,
                                 path: decodeURIComponent(path),
+                                save_as_new: saveAsNew,
                             });
                     });
                 });
