@@ -71,19 +71,20 @@ define([
                     frame,
                     apply = () => {
                         var editor = tinyMCE.get(this.wysiwygId),
+                            body = editor?.iframeElement && editor.getBody(),
                             wrapper = contentType?.preview?.wrapperElement,
                             text;
 
                         cancelAnimationFrame(frame);
 
-                        if (!editor?.iframeElement || !wrapper || contentType.id !== this.source?.id) {
+                        if (!body || !wrapper || contentType.id !== this.source?.id) {
                             return;
                         }
 
                         // Start from the element where text is rendered, so banner overlay is included
                         text = wrapper.querySelector('.inline-wysiwyg') || wrapper;
                         Object.assign(editor.iframeElement.style, getBackground(text, wrapper));
-                        Object.assign(editor.getBody().style, {
+                        Object.assign(body.style, {
                             backgroundColor: 'transparent',
                             color: getComputedStyle(text).color // may be inherited from a parent
                         });
