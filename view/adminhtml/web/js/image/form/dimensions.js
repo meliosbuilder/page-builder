@@ -3,8 +3,9 @@ define([
     'ko',
     'uiRegistry',
     'mage/translate',
-    'Magento_Ui/js/form/components/group'
-], function ($, ko, uiRegistry, $t, Component) {
+    'Magento_Ui/js/form/components/group',
+    'Melios_PageBuilder/js/image/default-size'
+], function ($, ko, uiRegistry, $t, Component, defaultSize) {
     'use strict';
 
     return Component.extend({
@@ -138,51 +139,29 @@ define([
                 return;
             }
 
-            ko.getObservable(image[0], 'previewWidth')?.subscribe(width => {
+            ko.getObservable(image[0], 'previewWidth')?.subscribe(() => {
                 uiRegistry.get(this.paths['width'], input => {
                     setTimeout(() => {
-                        var newRatio = image[0].previewWidth / (image[0].previewHeight || 1),
-                            oldRatio = this.width() / (this.height() || 1),
-                            widthFactor = Math.max(this.width(), image[0].previewWidth) / Math.min(this.width(), image[0].previewWidth),
-                            isVector = image[0].type === 'image/svg+xml';
+                        var file = {
+                                width: image[0].previewWidth,
+                                height: image[0].previewHeight,
+                                isVector: image[0].type === 'image/svg+xml'
+                            },
+                            isInherited = input.disabled(),
+                            size = isInherited ?
+                                defaultSize.calculate(file) :
+                                defaultSize.calculate(file, this.width(), this.height());
 
-                        this.aspectRatio(newRatio);
+                        this.aspectRatio(file.width / (file.height || 1));
 
-                        if (input.disabled()) {
+                        if (isInherited) {
                             uiRegistry.get(`${this.name}.use_mobile_dimensions`).checked(true);
-                        } else if (newRatio === oldRatio && widthFactor < 2) {
-                            return;
                         }
 
-                        if (!isVector) {
-                            width /= 2;
+                        if (size) {
+                            this.updateSizeIgnoringAspectRatio('width', size.width);
+                            this.updateSizeIgnoringAspectRatio('height', size.height);
                         }
-
-                        this.updateSizeIgnoringAspectRatio('width', width);
-                    });
-                });
-            });
-            ko.getObservable(image[0], 'previewHeight')?.subscribe(height => {
-                uiRegistry.get(this.paths['height'], input => {
-                    setTimeout(() => {
-                        var newRatio = image[0].previewWidth / (image[0].previewHeight || 1),
-                            oldRatio = this.width() / (this.height() || 1),
-                            widthFactor = Math.max(this.width(), image[0].previewWidth) / Math.min(this.width(), image[0].previewWidth),
-                            isVector = image[0].type === 'image/svg+xml';
-
-                        this.aspectRatio(newRatio);
-
-                        if (input.disabled()) {
-                            uiRegistry.get(`${this.name}.use_mobile_dimensions`).checked(true);
-                        } else if (newRatio === oldRatio && widthFactor < 2) {
-                            return;
-                        }
-
-                        if (!isVector) {
-                            height /= 2;
-                        }
-
-                        this.updateSizeIgnoringAspectRatio('height', height);
                     });
                 });
             });
