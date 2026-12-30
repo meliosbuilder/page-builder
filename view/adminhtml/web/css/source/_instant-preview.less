@@ -133,6 +133,12 @@ body.melios-instant-preview {
             .tox-toolbar__primary {
                 background-position: center top @mls-toolbar-row;
             }
+            // The form is on the right: keep the "more" button next to its popup, which opens to the left
+            @media (min-width: (@mls-dock-max-width + 1)) {
+                .tox-toolbar__group:has(> [data-mce-name="overflow-button"]) {
+                    order: -1;
+                }
+            }
         }
     }
     &:has(@{mls-toolbar-more}) .tox-toolbar__overflow.tox-toolbar__overflow {
