@@ -2,12 +2,12 @@ define([
     'jquery',
     'knockout',
     'mage/utils/wrapper',
-    'Magento_PageBuilder/js/events',
     'Magento_PageBuilder/js/config',
     'Magento_PageBuilder/js/drag-drop/registry',
     'Magento_PageBuilder/js/drag-drop/move-content-type',
-    'Magento_PageBuilder/js/content-type-factory'
-], function ($, ko, wrapper, events, config, registry, moveContentType, contentTypeFactory) {
+    'Magento_PageBuilder/js/content-type-factory',
+    'Melios_PageBuilder/js/utils/struct'
+], function ($, ko, wrapper, config, registry, moveContentType, contentTypeFactory, struct) {
     'use strict';
 
     return function (target) {
@@ -35,6 +35,14 @@ define([
                     });
                 }
 
+                if (draggedNewContentConfig) {
+                    registry.setDraggedContentTypeConfig(null);
+                    $(event.target).find('.pagebuilder-draggable-content-type').remove();
+                    await struct.create(draggedNewContentConfig.name, preview.contentType, index);
+
+                    return;
+                }
+
                 var row = await contentTypeFactory(
                     config.getConfig('content_types').row,
                     preview.contentType,
@@ -44,15 +52,7 @@ define([
                 row.dropped = true;
                 preview.contentType.addChild(row, index);
 
-                if (draggedNewContentConfig) {
-                    registry.setDraggedContentTypeConfig(draggedNewContentConfig);
-
-                    event.target = $('.content-type-container', row.preview.element)
-                        .sortable()
-                        .get(0);
-
-                    getSortableOptions(row.preview).receive.apply(event.target, args);
-                } else if (draggedExistingContent) {
+                if (draggedExistingContent) {
                     moveContentType.moveContentType(draggedExistingContent, 0, row);
                 }
             });

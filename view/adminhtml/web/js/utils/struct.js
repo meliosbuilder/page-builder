@@ -22,7 +22,7 @@ define([
         var row;
 
         if (allows(parent.config.name, name)) {
-            return { parent, index };
+            return { parent, index, attach: () => {} };
         }
 
         if (!allowsWrapped(parent, name)) {
@@ -31,9 +31,56 @@ define([
 
         row = await contentTypeFactory(Config.getContentTypeConfig('row'), parent, parent.stageId);
         row.dropped = true;
-        parent.addChild(row, index);
 
-        return { parent: row, index: 0 };
+        return { parent: row, index: 0, attach: () => parent.addChild(row, index) };
+    }
+
+    async function asOneStep(stageId, callback) {
+        events.trigger('melios:struct:before', { stageId });
+
+        try {
+            return await callback();
+        } finally {
+            events.trigger('melios:struct:after', { stageId });
+        }
+    }
+
+    async function createElement(name, parent, index, preset) {
+        var target = await place(name, parent, index),
+            children = _.result(preset, 'children'),
+            data,
+            child;
+
+        if (!target) {
+            return null;
+        }
+
+        // Built as pasted: its own dropAfter would add the default children (column group: a column line)
+        if (children) {
+            target.attach();
+            child = await build(copy(tree({ ...preset, name, children })), target.parent, target.index);
+            child.dropped = true;
+            events.trigger('contentType:dropAfter', { id: child.id, contentType: child, preset });
+
+            return child;
+        }
+
+        data = copy(states(preset));
+        child = await contentTypeFactory(
+            Config.getContentTypeConfig(name),
+            target.parent,
+            target.parent.stageId,
+            data[Config.getConfig('defaultViewport')],
+            0,
+            data
+        );
+        child.dropped = true;
+        target.attach();
+        target.parent.addChild(child, target.index);
+        events.trigger('contentType:dropAfter', { id: child.id, contentType: child, preset });
+        events.trigger(name + ':dropAfter', { id: child.id, contentType: child, preset });
+
+        return child;
     }
 
     async function build(data, parent, index) {
@@ -113,47 +160,19 @@ define([
          *                          Passed on in dropAfter events
          * @return {Promise<Object|null>} the new element, null when the parent doesn't accept it
          */
-        create: async function (name, parent, index, preset) {
-            var target = await place(name, parent, index),
-                children = _.result(preset, 'children'),
-                data,
-                child;
-
-            if (!target) {
-                return null;
-            }
-
-            // Built as pasted: its own dropAfter would add the default children (column group: a column line)
-            if (children) {
-                child = await build(copy(tree({ ...preset, name, children })), target.parent, target.index);
-                child.dropped = true;
-                events.trigger('contentType:dropAfter', { id: child.id, contentType: child, preset });
-
-                return child;
-            }
-
-            data = copy(states(preset));
-            child = await contentTypeFactory(
-                Config.getContentTypeConfig(name),
-                target.parent,
-                target.parent.stageId,
-                data[Config.getConfig('defaultViewport')],
-                0,
-                data
-            );
-            child.dropped = true;
-            target.parent.addChild(child, target.index);
-            events.trigger('contentType:dropAfter', { id: child.id, contentType: child, preset });
-            events.trigger(name + ':dropAfter', { id: child.id, contentType: child, preset });
-
-            return child;
+        create: function (name, parent, index, preset) {
+            return asOneStep(parent.stageId, () => createElement(name, parent, index, preset));
         },
 
         /** @return {Promise<Object|null>} the new element, null when the parent doesn't accept it */
         paste: async function (data, parent, index) {
-            var target = await place(data.config.name, parent, index);
+            return asOneStep(parent.stageId, async () => {
+                var target = await place(data.config.name, parent, index);
 
-            return target ? build(data, target.parent, target.index) : null;
+                target?.attach();
+
+                return target ? build(data, target.parent, target.index) : null;
+            });
         },
 
         /** @return {Promise<Boolean>} false when the parent doesn't accept it or nothing moves */
@@ -168,6 +187,7 @@ define([
                     return false;
                 }
 
+                target.attach();
                 moveContentType.moveContentType(contentType, target.index, target.parent);
                 return true;
             }
