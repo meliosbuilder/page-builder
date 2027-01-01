@@ -73,10 +73,12 @@ define([
         'tab-item': 'tab_name',
         'slide': ['slide_name', 'content', 'button_text'],
         'banner': ['message', 'button_text'],
-        'melios-collapsible-item': 'title',
-        'melios-link-item': 'text',
-        'melios-icon': 'text',
     };
+
+    function textFields(contentType) {
+        return [].concat(TEXT_FIELDS[contentType.config.name]
+            || ['title', 'text'].filter(field => contentType.config.fields?.default?.[field]));
+    }
 
     function isImage(contentType) {
         var name = contentType.config.name;
@@ -150,10 +152,10 @@ define([
 
     function fieldTexts(contentType) {
         var data = contentType.dataStore,
-            fields = TEXT_FIELDS[contentType.config.name];
+            fields = textFields(contentType);
 
-        if (fields) {
-            return [].concat(fields).map(field => plainText(data.get(field) || ''));
+        if (fields.length) {
+            return fields.map(field => plainText(data.get(field) || ''));
         }
 
         if (isImage(contentType)) {
@@ -203,7 +205,7 @@ define([
     function empty(contentType) {
         var name = contentType.config.name,
             data = contentType.dataStore,
-            fields = TEXT_FIELDS[name];
+            fields = textFields(contentType);
 
         if (contentType.getChildren && /master-collection$/.test(contentType.config.master_component || '')) {
             return !contentType.getChildren()().length;
@@ -225,11 +227,10 @@ define([
             return parse(data.get('content') || '').blank;
         }
 
-        if (!fields || name === 'melios-icon' || name === 'slide' || name === 'banner') {
-            return false;
-        }
-
-        return [].concat(fields).every(field => parse(data.get(field) || '').blank);
+        return fields.length > 0
+            && fields.every(field => parse(data.get(field) || '').blank)
+            && !['image', 'mobile_image', 'background_image', 'video_source', 'icon', 'button_text']
+                .some(field => data.get(field)?.[0]);
     }
 
     return {
