@@ -75,7 +75,9 @@ define([
             defaults: {
                 mlsMenuOpened: false,
                 mlsFileInfo: null,
-                mlsPreviewVersion: 0
+                mlsPreviewVersion: 0,
+                mlsStyles: {},
+                mlsTemplates: []
             },
 
             initialize: function () {
